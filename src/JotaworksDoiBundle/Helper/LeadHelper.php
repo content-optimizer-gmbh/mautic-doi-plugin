@@ -65,12 +65,17 @@ class LeadHelper {
 
     /**
      * @param \DateTimeInterface|null $confirmedAt time written for {doi_timestamp}; null = now
+     *
+     * @return list<string> aliases skipped because their value kept an unresolved placeholder: a token like
+     *                      {email_validate} without a contact field of that alias must not be written as text
+     *                      (it overwrote the email address of the contact)
      */
-    public static function leadFieldUpdate($leadFieldUpdate, $leadModel, $lead, $ip = null, ?\DateTimeInterface $confirmedAt = null ) {
+    public static function leadFieldUpdate($leadFieldUpdate, $leadModel, $lead, $ip = null, ?\DateTimeInterface $confirmedAt = null ): array {
 
+        $skipped = [];
         if(empty($leadFieldUpdate))
         {
-            return;
+            return $skipped;
         }
 
         //get lead field configs 
@@ -116,6 +121,11 @@ class LeadHelper {
                 $leadFieldValue = str_replace('{doi_timestamp}', $timestring, $leadFieldValue);
                 $leadFieldValue = str_replace('{tokenid}', $token, $leadFieldValue);
 
+                if (is_string($leadFieldValue) && preg_match('/\{[A-Za-z0-9_]+\}/', $leadFieldValue)) {
+                    $skipped[] = $leadFieldAlias;
+                    continue;
+                }
+
                 $leadValues[$leadFieldAlias] = $leadFieldValue;
             }
 
@@ -126,6 +136,7 @@ class LeadHelper {
             $leadModel->saveEntity($lead); 
         }
 
+        return $skipped;
     }
 
 }

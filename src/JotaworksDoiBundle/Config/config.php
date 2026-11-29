@@ -3,7 +3,7 @@
 return [
     'name'        => 'JotaWorks Double-Opt-In',
     'description' => 'Adds a robust and flexible way to add a double-opt-in process (DOI) to any form in Mautic.',
-    'version'     => '2.5.1',
+    'version'     => '2.6.0',
     'author'      => 'Sebastian Fahrenkrog (Content Optimizer GmbH)',
     'parameters' => [
         // Messenger transport for the delayed DOI confirmation (link scanner protection).
@@ -118,7 +118,9 @@ return [
                     '@mautic.email.model.email',
                     '@mautic.core.model.auditlog',
                     '@mautic.lead.model.lead',
-                    '@request_stack'
+                    '@request_stack',
+                    '@mautic.lead.merger',
+                    '@monolog.logger.mautic',
                 ]
             ],
             'jw.doi.nothumanclickhelper' => [

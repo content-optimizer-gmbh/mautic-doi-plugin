@@ -27,8 +27,16 @@ class DoiActionHelper {
     protected $request; 
 
 
-    public function __construct($eventDispatcher, $ipLookupHelper, $pageModel, $emailModel, $auditLogModel, $leadModel, $request ) 
+    /** @var \Mautic\LeadBundle\Deduplicate\ContactMerger|null */
+    protected $contactMerger;
+
+    /** @var \Psr\Log\LoggerInterface|null */
+    protected $logger;
+
+    public function __construct($eventDispatcher, $ipLookupHelper, $pageModel, $emailModel, $auditLogModel, $leadModel, $request, $contactMerger = null, $logger = null ) 
     {
+        $this->contactMerger = $contactMerger;
+        $this->logger = $logger;
         $this->eventDispatcher = $eventDispatcher;
         $this->ipLookupHelper = $ipLookupHelper;
         $this->pageModel = $pageModel;
@@ -51,7 +59,8 @@ class DoiActionHelper {
     {
 
         $this->logDoiSuccess($config);            
-        $this->updateLead($config, $confirmedAt);
+        // the confirmed address may belong to a contact that already exists: merge, go on with the winner
+        $config['lead_id'] = $this->updateLead($config, $confirmedAt);
         $this->removeDNC($config['leadEmail']);           
         $this->identifyLead($config['lead_id']);          
         $this->trackPageHit($config);
@@ -120,7 +129,7 @@ class DoiActionHelper {
         $this->auditLogModel->writeToLog($log); 
     }
 
-    public function updateLead($config, ?\DateTimeInterface $confirmedAt = null) {
+    public function updateLead($config, ?\DateTimeInterface $confirmedAt = null): int {
 
         $addTags    = (!empty($config['add_tags'])) ? $config['add_tags'] : [];
         $removeTags = (!empty($config['remove_tags'])) ? $config['remove_tags'] : [];            
@@ -132,7 +141,7 @@ class DoiActionHelper {
         $lead = $this->leadModel->getEntity($config['lead_id']);
         if(!$lead)
         {
-            return;
+            return (int) $config['lead_id'];
         }
 
         // Change Tags (if any)
@@ -155,9 +164,43 @@ class DoiActionHelper {
         if( !empty($leadFieldUpdate) )
         {
             $ip = $this->ipLookupHelper->getIpAddressFromRequest();            
-            LeadHelper::leadFieldUpdate($leadFieldUpdate, $this->leadModel, $lead, $ip, $confirmedAt );               
+            $skipped = LeadHelper::leadFieldUpdate($leadFieldUpdate, $this->leadModel, $lead, $ip, $confirmedAt );
+            if ($skipped && $this->logger) {
+                $this->logger->warning('JotaworksDoi: lead_field_update skipped, placeholder not resolved (contact field missing?)',
+                    ['lead_id' => $lead->getId(), 'fields' => $skipped]);
+            }
         }
 
+        return $this->mergeWithExisting($lead);
+    }
+
+    /**
+     * Double opt-in with email_validate: the form only stores the address in email_validate, the confirmation copies
+     * it to email. If another contact already has that email, both are merged (the older contact wins, Mautic's
+     * ContactMerger moves history, tags, segments). Exact match only: no "+suffix" fallback.
+     *
+     * @return int id of the contact the DOI continues with
+     */
+    public function mergeWithExisting($lead): int
+    {
+        $email = (string) $lead->getEmail();
+        if ('' === $email || null === $this->contactMerger) {
+            return (int) $lead->getId();
+        }
+        $others = array_filter(
+            (array) $this->leadModel->getRepository()->getLeadsByFieldValue('email', $email),
+            fn ($other) => (int) $other->getId() !== (int) $lead->getId()
+        );
+        if (!$others) {
+            return (int) $lead->getId();
+        }
+        usort($others, fn ($a, $b) => $a->getId() <=> $b->getId());
+        $winner = $this->contactMerger->merge($others[0], $lead);
+        if ($this->logger) {
+            $this->logger->info('JotaworksDoi: confirmed contact merged into existing contact', ['loser' => $lead->getId(), 'winner' => $winner->getId()]);
+        }
+
+        return (int) $winner->getId();
     }
 
 }
