@@ -65,6 +65,9 @@ class DoiActionHelper {
         $this->identifyLead($config['lead_id']);          
         $this->trackPageHit($config);
         $this->fireWebhook($config);
+
+        // the contact that survived a possible merge, e.g. for contact tokens in the success URL
+        return $config['lead_id'];
     }
 
     public function fireWebhook($config) 

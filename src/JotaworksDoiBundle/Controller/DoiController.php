@@ -127,10 +127,11 @@ class DoiController extends AbstractFormController
         // Link scanner protection (opt-in plugin setting): apply the DOI actions only after a
         // delay and only if the bait link {doi_nothuman} of the same mail was not requested.
         // Off (default): actions are applied immediately as before.
+        $leadId = $config['lead_id'];
         if ($this->delayedConfirmation->isEnabled()) {
             $this->delayedConfirmation->dispatch($config);
         } else {
-            $this->doiActionHelper->applyDoiActions($config);
+            $leadId = $this->doiActionHelper->applyDoiActions($config) ?? $leadId;
         }
 
         // Without a success URL in the DOI action a redirect would fail ("Cannot redirect to an empty URL", 500)
@@ -144,7 +145,26 @@ class DoiController extends AbstractFormController
         }
 
         //redirect to doi success url
-        return $this->redirect($url, 301);
+        return $this->redirect($this->replaceContactTokens($url, (int) $leadId), 301);
+    }
+
+    /**
+     * Replaces {contactfield=alias} in the success URL with the URL-encoded value of the confirmed contact,
+     * e.g. a personal login link after the confirmation. Unknown fields become empty.
+     */
+    private function replaceContactTokens(string $url, int $leadId): string
+    {
+        if (false === strpos($url, '{contactfield=')) {
+            return $url;
+        }
+        $lead   = $this->leadModel->getEntity($leadId);
+        $fields = $lead ? $lead->getProfileFields() : [];
+
+        return preg_replace_callback('/\{contactfield=([a-zA-Z0-9_]+)\}/', function (array $m) use ($fields): string {
+            $value = $fields[$m[1]] ?? '';
+
+            return rawurlencode(is_scalar($value) ? (string) $value : '');
+        }, $url);
     }
 
     /**
