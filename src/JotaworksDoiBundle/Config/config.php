@@ -3,7 +3,7 @@
 return [
     'name'        => 'JotaWorks Double-Opt-In',
     'description' => 'Adds a robust and flexible way to add a double-opt-in process (DOI) to any form in Mautic.',
-    'version'     => '2.6.0',
+    'version'     => '2.6.1',
     'author'      => 'Sebastian Fahrenkrog (Content Optimizer GmbH)',
     'parameters' => [
         // Messenger transport for the delayed DOI confirmation (link scanner protection).
@@ -38,6 +38,15 @@ return [
                     '@mautic.email.model.email',
                     '@mautic.helper.core_parameters',
                     '@translator',
+                    '@monolog.logger.mautic',
+                ],
+                'tags'      => ['kernel.event_subscriber']
+            ],
+            // 2.6.1: page hit queued for a contact that the DOI merge deleted moves to the surviving contact
+            'jw.doi.merged_contact_hit.subscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\MergedContactHitSubscriber::class,
+                'arguments' => [
+                    '@doctrine.dbal.default_connection',
                     '@monolog.logger.mautic',
                 ],
                 'tags'      => ['kernel.event_subscriber']

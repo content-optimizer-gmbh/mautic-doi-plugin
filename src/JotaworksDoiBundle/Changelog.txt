@@ -1,5 +1,13 @@
 # CHANGELOG
 
+Version 2.6.1   02.12.2026
+- BEHOBEN Klick auf den DOI-Link und Zusammenführung kurz hintereinander: Der Seitenaufruf stand für den neuen
+  Kontakt in der Hit-Warteschlange, die Bestätigung führte diesen Kontakt eine Sekunde später mit dem älteren
+  zusammen. Mautic verwarf den Aufruf dann mit „Invalid lead id“ (failed-Warteschlange, Klick verloren). Vor der
+  Verarbeitung folgt das Plugin jetzt dem merged_into-Eintrag im Audit-Log und hängt den Aufruf an den
+  verbleibenden Kontakt (gilt für jede Zusammenführung mit Audit-Eintrag).
+- NEU {contactfield=…} in der Erfolgs-URL der DOI wird mit den Werten des bestätigten (verbleibenden) Kontakts ersetzt.
+
 Version 2.6.0   29.11.2026
 - NEU Bestätigte Adresse gehört schon zu einem Kontakt: Nach dem Setzen der Felder (lead_field_update, z. B.
   email={email_validate}) führt das Plugin den bestätigten Kontakt mit dem bestehenden Kontakt derselben Adresse
