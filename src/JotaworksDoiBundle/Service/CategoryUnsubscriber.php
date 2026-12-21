@@ -130,14 +130,15 @@ class CategoryUnsubscriber
     }
 
     /**
-     * Categories of all newsletter (segment) emails, published or not (2.8.0).
+     * Categories of newsletter (segment) emails that were sent at least once (2.8.0). Unsent list emails
+     * do not count: a stray draft must not turn a template category (e.g. the DOI mails) into a list.
      *
      * @return int[]
      */
     public function newsletterCategories(): array
     {
         return array_map('intval', $this->em->getConnection()->fetchFirstColumn(
-            'SELECT DISTINCT category_id FROM '.MAUTIC_TABLE_PREFIX."emails WHERE category_id IS NOT NULL AND email_type = 'list'"
+            'SELECT DISTINCT category_id FROM '.MAUTIC_TABLE_PREFIX."emails WHERE category_id IS NOT NULL AND email_type = 'list' AND sent_count > 0"
         ));
     }
 
