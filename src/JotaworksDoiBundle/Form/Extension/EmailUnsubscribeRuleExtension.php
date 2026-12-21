@@ -9,7 +9,10 @@ use Mautic\EmailBundle\Form\Type\EmailType;
 use Mautic\LeadBundle\Form\Type\LeadListType;
 use Mautic\LeadBundle\Model\FieldModel;
 use MauticPlugin\JotaworksDoiBundle\Entity\UnsubscribeRule;
+use MauticPlugin\JotaworksDoiBundle\Service\OneClickUnsubscribeService;
 use MauticPlugin\JotaworksDoiBundle\Service\UnsubscribeRuleStore;
+use Symfony\Component\Form\FormError;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Form\AbstractTypeExtension;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -34,6 +37,8 @@ class EmailUnsubscribeRuleExtension extends AbstractTypeExtension
     public function __construct(
         private UnsubscribeRuleStore $rules,
         private FieldModel $fieldModel,
+        private ?OneClickUnsubscribeService $oneClick = null,
+        private ?TranslatorInterface $translator = null,
     ) {
     }
 
@@ -129,6 +134,12 @@ class EmailUnsubscribeRuleExtension extends AbstractTypeExtension
             'data'       => $rule?->getFieldValue() ?? '',
         ]);
 
+        // 2.7.0 send guard: a segment email in mode "category" needs a category, otherwise every unsubscribe
+        // from it falls back to the global block. Runs before the rule is stored (higher priority).
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+            $this->requireCategory($event);
+        }, 10);
+
         // Only a request that carries the section changes the rule (API calls without it do not).
         $present = false;
         $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event) use (&$present): void {
@@ -149,5 +160,23 @@ class EmailUnsubscribeRuleExtension extends AbstractTypeExtension
                 'field_value' => trim((string) $form->get(self::FIELD_LEADVALUE)->getData()),
             ]);
         });
+    }
+
+    private function requireCategory(FormEvent $event): void
+    {
+        $form  = $event->getForm();
+        $email = $form->getData();
+        if (!$email instanceof Email || 'list' !== $email->getEmailType() || null !== $email->getCategory()
+            || !$form->has(self::FIELD_MODE) || !$form->has('category')) {
+            return;
+        }
+        $mode = (string) $form->get(self::FIELD_MODE)->getData();
+        if (UnsubscribeRule::MODE_GLOBAL === $mode) {
+            $mode = $this->oneClick?->getGlobalSettings()['mode'] ?? UnsubscribeRule::MODE_BLOCK;
+        }
+        if (UnsubscribeRule::MODE_CATEGORY === $mode) {
+            $key = 'jw.doi.unsubscribe.category_required';
+            $form->get('category')->addError(new FormError($this->translator?->trans($key, [], 'validators') ?? $key, $key));
+        }
     }
 }

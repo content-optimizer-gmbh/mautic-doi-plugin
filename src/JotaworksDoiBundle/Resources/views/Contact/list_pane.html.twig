@@ -1,0 +1,31 @@
+<div class="tab-pane fade bdr-w-0" id="jw-doi-lists-container">
+    <p class="text-muted pa-md">{{ 'jw.doi.contact.lists.help'|trans }}</p>
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>{{ 'jw.doi.contact.lists.category'|trans }}</th>
+            <th>{{ 'jw.doi.contact.lists.status'|trans }}</th>
+            <th>{{ 'jw.doi.contact.lists.since'|trans }}</th>
+            <th>{{ 'jw.doi.contact.lists.path'|trans }}</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for row in jwListRows %}
+            <tr>
+                <td>{{ row.title }}</td>
+                <td>
+                    {% if row.unsubscribed %}
+                        <span class="label label-danger">{{ 'jw.doi.contact.lists.unsubscribed'|trans }}</span>
+                    {% else %}
+                        <span class="label label-success">{{ 'jw.doi.contact.lists.subscribed'|trans }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ row.date ? dateToFull(row.date, 'UTC') : '' }}</td>
+                <td>{{ row.channel ? ('jw.doi.contact.lists.channel.' ~ row.channel)|trans : '' }}{{ row.scope == 'domain' ? ' (' ~ ('jw.doi.contact.lists.domain'|trans) ~ ')' : '' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="4">{{ 'jw.doi.contact.lists.none'|trans }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

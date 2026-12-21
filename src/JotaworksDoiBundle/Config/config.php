@@ -44,6 +44,36 @@ return [
                 ],
                 'tags'      => ['kernel.event_subscriber']
             ],
+            // 2.7.0: form action "Von Newsletter-Kategorien abmelden"
+            'jw.doi.category.form_action.subscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\CategoryFormActionSubscriber::class,
+                'arguments' => [
+                    '@jw.doi.category_unsubscriber',
+                    '@monolog.logger.mautic',
+                ],
+                'tags'      => ['kernel.event_subscriber']
+            ],
+            // 2.7.0: complaints of JotaworksBounceBundle become list unsubscribes in mode "category"
+            'jw.doi.complaint.subscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\ComplaintSubscriber::class,
+                'arguments' => [
+                    '@jw.doi.oneclick.service',
+                    '@monolog.logger.mautic',
+                ],
+                'tags'      => ['kernel.event_subscriber']
+            ],
+            // 2.7.0: keep list unsubscribes when contacts are merged (Mautic drops lead_categories of the loser)
+            'jw.doi.contact.merge.subscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\ContactMergeSubscriber::class,
+                'arguments' => ['@database_connection', '@monolog.logger.mautic'],
+                'tags'      => ['kernel.event_subscriber']
+            ],
+            // 2.7.0: tab "Newsletter-Listen" on the contact page
+            'jw.doi.contact.list_tab.subscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\ContactListTabSubscriber::class,
+                'arguments' => ['@jw.doi.category_unsubscriber'],
+                'tags'      => ['kernel.event_subscriber']
+            ],
             // 2.6.1: page hit queued for a contact that the DOI merge deleted moves to the surviving contact
             'jw.doi.merged_contact_hit.subscriber' => [
                 'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\MergedContactHitSubscriber::class,
@@ -118,6 +148,10 @@ return [
                 ],
                 'tags'      => ['form.type']
             ],
+            'jw.doi.form.type.category_unsubscribe_action' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\Form\Type\CategoryUnsubscribeActionType::class,
+                'tags'      => ['form.type']
+            ],
         ],
         'helpers' => [
             'jw.doi.actionhelper' => [
@@ -132,6 +166,7 @@ return [
                     '@request_stack',
                     '@mautic.lead.merger',
                     '@monolog.logger.mautic',
+                    '@jw.doi.category_unsubscriber',
                 ]
             ],
             'jw.doi.nothumanclickhelper' => [
@@ -196,7 +231,7 @@ return [
             ],
             'jw.doi.form.extension.email_unsubscribe_rule' => [
                 'class'     => \MauticPlugin\JotaworksDoiBundle\Form\Extension\EmailUnsubscribeRuleExtension::class,
-                'arguments' => ['@jw.doi.unsubscribe_rule.store', '@mautic.lead.model.field'],
+                'arguments' => ['@jw.doi.unsubscribe_rule.store', '@mautic.lead.model.field', '@jw.doi.oneclick.service', '@translator'],
                 'tag'       => 'form.type_extension'
             ],
             // Link scanner protection (2.2.0): settings check + dispatch of the delayed confirmation

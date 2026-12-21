@@ -83,6 +83,52 @@ class CategoryUnsubscriber
         return $changed;
     }
 
+    /**
+     * Status per newsletter category for the contact page: categories of published segment emails plus every
+     * category the contact has a row for; date and path of the last logged change.
+     *
+     * @return list<array{id: int, title: string, unsubscribed: bool, date: ?string, channel: ?string, scope: ?string}>
+     */
+    public function overview(Lead $lead): array
+    {
+        $p    = MAUTIC_TABLE_PREFIX;
+        $rows = $this->em->getConnection()->fetchAllAssociative(
+            "SELECT c.id, c.title, lc.manually_removed, lc.date_added,
+                    (SELECT l.channel FROM {$p}".ListUnsubscribeLog::TABLE_NAME." l
+                      WHERE l.lead_id = :lead AND l.category_id = c.id ORDER BY l.id DESC LIMIT 1) AS channel,
+                    (SELECT l.scope FROM {$p}".ListUnsubscribeLog::TABLE_NAME." l
+                      WHERE l.lead_id = :lead AND l.category_id = c.id ORDER BY l.id DESC LIMIT 1) AS scope,
+                    (SELECT l.action FROM {$p}".ListUnsubscribeLog::TABLE_NAME." l
+                      WHERE l.lead_id = :lead AND l.category_id = c.id ORDER BY l.id DESC LIMIT 1) AS action
+               FROM {$p}categories c
+               LEFT JOIN {$p}lead_categories lc ON lc.category_id = c.id AND lc.lead_id = :lead
+              WHERE lc.id IS NOT NULL
+                 OR c.id IN (SELECT e.category_id FROM {$p}emails e
+                              WHERE e.category_id IS NOT NULL AND e.is_published = 1 AND e.email_type = 'list')
+              ORDER BY c.title",
+            ['lead' => $lead->getId()]
+        );
+
+        return array_map(static function (array $r): array {
+            $unsubscribed = !empty($r['manually_removed']);
+            // The last logged change explains the status only when it points the same way; otherwise the row was
+            // changed outside the plugin (Mautic's Preferences dialog, import, API).
+            $logged = $unsubscribed
+                ? ListUnsubscribeLog::ACTION_UNSUBSCRIBE === $r['action']
+                : ListUnsubscribeLog::ACTION_RESUBSCRIBE === $r['action'];
+            $channel = $logged ? $r['channel'] : (null !== $r['date_added'] ? 'manual' : null);
+
+            return [
+                'id'           => (int) $r['id'],
+                'title'        => (string) $r['title'],
+                'unsubscribed' => $unsubscribed,
+                'date'         => $r['date_added'] ?: null,
+                'channel'      => $channel ?: null,
+                'scope'        => $logged ? ($r['scope'] ?: null) : null,
+            ];
+        }, $rows);
+    }
+
     public function isUnsubscribed(Lead $lead, int $categoryId): bool
     {
         $row = $this->membership($lead, $categoryId);

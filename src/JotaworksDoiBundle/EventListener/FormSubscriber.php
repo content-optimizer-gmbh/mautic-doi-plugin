@@ -69,6 +69,8 @@ class FormSubscriber implements EventSubscriberInterface
             'remove_tags' => $config['remove_tags_doi_success_tags'] ?? [],
             'addToLists' => $config['add_campaign_doi_success_lists'] ?? [],
             'removeFromLists' => $config['remove_campaign_doi_success_lists'] ?? [],
+            // 2.7.0: category unsubscribes lifted on confirmation
+            'resubscribeCategories' => $config['resubscribe_categories'] ?? [],
             'leadFieldUpdate' => $config['lead_field_update'] ?? '',
             'form_id' => $formId,
             // 2.5.0: lets DOI_SUCCESSFUL listeners find the exact submission

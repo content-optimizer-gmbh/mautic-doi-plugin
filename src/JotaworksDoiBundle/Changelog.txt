@@ -12,6 +12,18 @@ Version 2.7.0   21.12.2026
   (Mautics Zähler „Abgemeldet“ zählt nur DNC-Einträge).
 - NEU Dienst CategoryUnsubscriber (jw.doi.category_unsubscriber) für andere Plugins: unsubscribe(), resubscribe(),
   categoriesOfSenderDomain().
+- NEU DOI-Aktion (Formular und Kampagne): „Bei Bestätigung wieder abonnieren (Kategorien)“ hebt die Listen-Abmeldung
+  dieser Kategorien nach der Bestätigung auf. Hinweis: Die Bestätigung hebt schon immer jede E-Mail-Sperre (DNC) der
+  Adresse auf (removeDoNotContact).
+- NEU Formularaktion „Von Newsletter-Kategorien abmelden“ für Abmeldeformulare (feste Kategorien oder Auswahlfeld mit
+  Kategorie-IDs), ersetzt „Segmente ändern“; keine Sperre, Segmente bleiben.
+- NEU Beschwerden aus JotaworksBounceBundle (Ereignis jotaworks_bounce.complaint, ab Bounce 1.4.0) im Modus „category“:
+  opt-out (Abmeldeknopf Apple Mail) meldet von der Kategorie der Mail ab, eine Spam-Beschwerde von allen Kategorien der
+  Absenderdomain; das Bounce-Plugin setzt dann kein DNC.
+- NEU Beim Zusammenführen von Kontakten bleiben Listen-Abmeldungen erhalten (Mautic übernimmt lead_categories des
+  aufgelösten Kontakts nicht); bei Kategorien beider Kontakte gilt die jüngere Änderung.
+- NEU Reiter „Newsletter-Listen“ im Kontakt: Status je Kategorie mit Datum und Weg der letzten Änderung.
+- NEU Versand-Wächter im Mail-Editor: Eine Segment-Mail im Modus „category“ ohne Kategorie lässt sich nicht speichern.
 
 Version 2.6.1   02.12.2026
 - BEHOBEN Klick auf den DOI-Link und Zusammenführung kurz hintereinander: Der Seitenaufruf stand für den neuen

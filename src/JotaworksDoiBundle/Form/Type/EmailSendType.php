@@ -17,6 +17,7 @@ use Mautic\CoreBundle\Form\Type\ButtonGroupType;
 use Mautic\EmailBundle\Form\Type\EmailListType;
 use Mautic\LeadBundle\Form\Type\TagType;
 use Mautic\LeadBundle\Form\Type\LeadListType;
+use Mautic\CategoryBundle\Form\Type\CategoryListType;
 use Symfony\Component\Form\Extension\Core\Type\ButtonType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
@@ -254,6 +255,20 @@ class EmailSendType extends AbstractType
                 'expanded' => false,
             ]);            
             
+            // 2.7.0: categories whose unsubscribe a confirmed sign-up lifts (list unsubscribe, mode "category")
+            $builder->add('resubscribe_categories', CategoryListType::class, [
+                'label'      => 'jw.doi.resubscribe_categories',
+                'label_attr' => ['class' => 'control-label'],
+                'attr'       => [
+                    'class'   => 'form-control',
+                    'tooltip' => 'jw.doi.resubscribe_categories.tooltip',
+                ],
+                'bundle'      => 'email',
+                'multiple'    => true,
+                'required'    => false,
+                'placeholder' => false,
+            ]);
+
             $builder->add(
                 'post_url',
                 UrlType::class,

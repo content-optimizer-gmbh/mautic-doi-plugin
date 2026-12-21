@@ -27,6 +27,8 @@ class ListUnsubscribeLog
     public const CHANNEL_LINK      = 'link';
     public const CHANNEL_MAILTO    = 'mailto';
     public const CHANNEL_COMPLAINT = 'complaint';
+    /** ARF opt-out, e.g. Apple Mail's unsubscribe button (via JotaworksBounceBundle). */
+    public const CHANNEL_OPTOUT    = 'optout';
     public const CHANNEL_FORM      = 'form';
     public const CHANNEL_DOI       = 'doi';
 

@@ -33,8 +33,12 @@ class DoiActionHelper {
     /** @var \Psr\Log\LoggerInterface|null */
     protected $logger;
 
-    public function __construct($eventDispatcher, $ipLookupHelper, $pageModel, $emailModel, $auditLogModel, $leadModel, $request, $contactMerger = null, $logger = null ) 
+    /** 2.7.0: lifts category (list) unsubscribes on confirmation; null in callers that do not pass it */
+    private $categoryUnsubscriber;
+
+    public function __construct($eventDispatcher, $ipLookupHelper, $pageModel, $emailModel, $auditLogModel, $leadModel, $request, $contactMerger = null, $logger = null, $categoryUnsubscriber = null ) 
     {
+        $this->categoryUnsubscriber = $categoryUnsubscriber;
         $this->contactMerger = $contactMerger;
         $this->logger = $logger;
         $this->eventDispatcher = $eventDispatcher;
@@ -62,12 +66,35 @@ class DoiActionHelper {
         // the confirmed address may belong to a contact that already exists: merge, go on with the winner
         $config['lead_id'] = $this->updateLead($config, $confirmedAt);
         $this->removeDNC($config['leadEmail']);           
+        $this->resubscribeCategories($config);
         $this->identifyLead($config['lead_id']);          
         $this->trackPageHit($config);
         $this->fireWebhook($config);
 
         // the contact that survived a possible merge, e.g. for contact tokens in the success URL
         return $config['lead_id'];
+    }
+
+    /**
+     * 2.7.0: a confirmed sign-up lifts the category unsubscribes chosen in the DOI action
+     * ("Kategorien wieder abonnieren"). Errors are logged; the confirmation itself goes on.
+     */
+    public function resubscribeCategories($config): void
+    {
+        $ids = array_filter(array_map('intval', (array) ($config['resubscribeCategories'] ?? [])));
+        if (!$ids || !$this->categoryUnsubscriber) {
+            return;
+        }
+        try {
+            $lead = $this->leadModel->getEntity($config['lead_id']);
+            if ($lead) {
+                $this->categoryUnsubscriber->resubscribe($lead, $ids, 'doi');
+            }
+        } catch (\Throwable $e) {
+            if ($this->logger) {
+                $this->logger->error('JotaworksDoi: re-subscribe of categories failed', ['exception' => $e->getMessage()]);
+            }
+        }
     }
 
     public function fireWebhook($config) 
