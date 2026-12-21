@@ -169,13 +169,18 @@ class OneClickRequestSubscriber implements EventSubscriberInterface
         $category = $email?->getCategory();
         $lead     = $stat->getLead();
         $domain   = $email ? $this->categories->senderDomain($email) : '';
-        if ('confirm' === $state && $lead && $category && $this->categories->isUnsubscribed($lead, (int) $category->getId())) {
+        // Not a newsletter (DOI, confirmation mails): the page offers only "all newsletters of <domain>" (2.9.0).
+        $isNewsletter = $category && $this->categories->isNewsletterCategory((int) $category->getId());
+        if ('confirm' === $state && $lead && $isNewsletter && $this->categories->isUnsubscribed($lead, (int) $category->getId())) {
             $state = 'done_list';
+        }
+        if ('done_list' === $state && !$isNewsletter) {
+            $state = 'done_domain';
         }
 
         $html = $this->twig->render('@JotaworksDoi/Unsubscribe/category.html.twig', [
             'state'    => $state,
-            'list'     => $category ? $category->getTitle() : '',
+            'list'     => $isNewsletter ? $category->getTitle() : '',
             'domain'   => $domain,
             'address'  => $this->maskAddress((string) $stat->getEmailAddress()),
             'action'   => $request->getUri(),

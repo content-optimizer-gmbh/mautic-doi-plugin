@@ -1,5 +1,12 @@
 # CHANGELOG
 
+Version 2.9.0   21.12.2026
+- NEU Modus „category“: Abbestellen aus einer Mail außerhalb der Newsletter-Kategorien (DOI-, Bestätigungs-,
+  Zugangsdaten-Mails) meldet von allen Newsletter-Kategorien der Absenderdomain ab (Herkunft „domain“), ohne Sperre.
+  Ohne Newsletter der Domain greift die Ausweichregel. Die Abmeldeseite zeigt dort nur „Alle Newsletter von …“.
+- FIX Absenderdomain-Abmeldung (Seite, Spam-Beschwerde) nimmt nur Kategorien verschickter Newsletter; die
+  Kategorie einer DOI-Mail wird nie abgemeldet, sonst könnte eine Kampagne die nächste Bestätigungsmail auslassen.
+
 Version 2.8.0   21.12.2026
 - NEU Gesperrter Kontakt (E-Mail-DNC: abgemeldet, Bounce oder manuell) bestätigt eine DOI-Anmeldung: Vor dem Aufheben
   der Sperre wird er von allen Newsletter-Kategorien abgemeldet (Kanal doi, Herkunft „aus Sperre übernommen“), danach

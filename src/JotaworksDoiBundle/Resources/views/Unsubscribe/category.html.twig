@@ -18,7 +18,13 @@
 </head>
 <body>
 <div class="box">
-{% if state == 'confirm' %}
+{% if state == 'confirm' and not list and domain %}
+    <h1>{{ 'jw.doi.listunsub.confirm.domain_title'|trans({'%domain%': domain}) }}</h1>
+    <p>{{ 'jw.doi.listunsub.confirm.domain_text'|trans({'%domain%': domain, '%address%': address}) }}</p>
+    <form method="post" action="{{ action }}">
+        <button type="submit" class="primary" name="{{ field }}" value="domain">{{ 'jw.doi.listunsub.button.domain'|trans({'%domain%': domain}) }}</button>
+    </form>
+{% elseif state == 'confirm' %}
     <h1>{{ 'jw.doi.listunsub.confirm.title'|trans({'%list%': list}) }}</h1>
     <p>{{ 'jw.doi.listunsub.confirm.text'|trans({'%list%': list, '%address%': address}) }}</p>
     <form method="post" action="{{ action }}">

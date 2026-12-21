@@ -137,6 +137,19 @@ class CategoryUnsubscriber
      */
     public function newsletterCategories(): array
     {
+        // No cache: workers live long, and a new newsletter category must count from its first send on.
+        return $this->loadNewsletterCategories();
+    }
+
+    /** True for a category of sent newsletters, false for template categories such as the DOI mails (2.9.0). */
+    public function isNewsletterCategory(int $categoryId): bool
+    {
+        return in_array($categoryId, $this->newsletterCategories(), true);
+    }
+
+    /** @return int[] */
+    private function loadNewsletterCategories(): array
+    {
         return array_map('intval', $this->em->getConnection()->fetchFirstColumn(
             'SELECT DISTINCT category_id FROM '.MAUTIC_TABLE_PREFIX."emails WHERE category_id IS NOT NULL AND email_type = 'list' AND sent_count > 0"
         ));
@@ -162,11 +175,12 @@ class CategoryUnsubscriber
             return $email->getCategory() ? [(int) $email->getCategory()->getId()] : [];
         }
 
-        // Newsletters only (segment emails, also unpublished ones that were sent): a DOI or event email of the same
-        // domain must not be blocked, otherwise a later sign-up could never be confirmed.
+        // Newsletters only (segment emails that were sent, published or not): a DOI or event email of the same
+        // domain must not be blocked, otherwise a later sign-up could never be confirmed (2.9.0: sent ones only, so a
+        // stray unsent draft cannot pull a template category such as the DOI mails in).
         $rows = $this->em->getConnection()->fetchAllAssociative(
             "SELECT DISTINCT category_id, from_address FROM ".MAUTIC_TABLE_PREFIX."emails
-              WHERE category_id IS NOT NULL AND email_type = 'list'"
+              WHERE category_id IS NOT NULL AND email_type = 'list' AND sent_count > 0"
         );
         $ids = [];
         foreach ($rows as $row) {
@@ -174,7 +188,7 @@ class CategoryUnsubscriber
                 $ids[] = (int) $row['category_id'];
             }
         }
-        if ($email->getCategory()) {
+        if ($email->getCategory() && $this->isNewsletterCategory((int) $email->getCategory()->getId())) {
             $ids[] = (int) $email->getCategory()->getId();
         }
 

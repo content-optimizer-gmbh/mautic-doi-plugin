@@ -334,6 +334,11 @@ class OneClickUnsubscribeService
                     return null;
                 }
                 $categoryId = (int) $category->getId();
+                if (!$this->categories->isNewsletterCategory($categoryId)) {
+                    // Not a newsletter (DOI, confirmation, access data): the reader means "no newsletters from this
+                    // sender" (2.9.0). Without any newsletter of the sender domain the fallback (block) applies.
+                    return $this->applySenderDomain($lead, $email, $mode, $field);
+                }
                 $done       = ['mode' => $mode, 'category_ids' => [$categoryId]];
                 if ($this->categories->isUnsubscribed($lead, $categoryId)) {
                     return $done + ['result' => self::RESULT_ALREADY_APPLIED];
@@ -356,6 +361,31 @@ class OneClickUnsubscribeService
         }
 
         return null;
+    }
+
+    /**
+     * Category mode for an email outside the newsletter categories: unsubscribe from every newsletter category of
+     * the sender domain (scope domain). Null when the domain has none, so the fallback applies.
+     *
+     * @param array{alias: string, value: string}|null $field
+     *
+     * @return array<string, mixed>|null
+     */
+    private function applySenderDomain(Lead $lead, Email $email, string $mode, ?array $field): ?array
+    {
+        $ids = $this->categories->categoriesOfSenderDomain($email);
+        if ([] === $ids) {
+            return null;
+        }
+        $done    = ['mode' => $mode, 'scope' => 'domain', 'category_ids' => $ids];
+        $pending = array_values(array_filter($ids, fn (int $id): bool => !$this->categories->isUnsubscribed($lead, $id)));
+        if ([] === $pending) {
+            return $done + ['result' => self::RESULT_ALREADY_APPLIED];
+        }
+        $done += $this->setField($lead, $field);
+        $this->categories->unsubscribe($lead, $pending, $this->channel, $email->getId(), 'domain');
+
+        return $done + ['result' => self::RESULT_APPLIED];
     }
 
     /**
