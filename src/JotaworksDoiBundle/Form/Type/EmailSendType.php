@@ -265,6 +265,8 @@ class EmailSendType extends AbstractType
                 ],
                 'bundle'      => 'email',
                 'multiple'    => true,
+                // keep plain IDs: the entity transformer of CategoryListType only handles a single value
+                'return_entity' => false,
                 'required'    => false,
                 'placeholder' => false,
             ]);

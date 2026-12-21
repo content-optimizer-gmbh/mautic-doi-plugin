@@ -1,5 +1,9 @@
 # CHANGELOG
 
+Version 2.9.1   21.12.2026
+- FIX Formularaktionen „Von Liste abmelden“ und „DOI-E-Mail senden“ ließen sich nicht mehr bearbeiten (Fehler 500
+  „Expected an array“), sobald Kategorien gespeichert waren: Die Kategorie-Felder behalten jetzt die IDs.
+
 Version 2.9.0   21.12.2026
 - NEU Modus „category“: Abbestellen aus einer Mail außerhalb der Newsletter-Kategorien (DOI-, Bestätigungs-,
   Zugangsdaten-Mails) meldet von allen Newsletter-Kategorien der Absenderdomain ab (Herkunft „domain“), ohne Sperre.

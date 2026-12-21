@@ -26,6 +26,8 @@ class CategoryUnsubscribeActionType extends AbstractType
             'attr'        => ['class' => 'form-control', 'tooltip' => 'jw.doi.form.action.category_unsubscribe.categories.tooltip'],
             'bundle'      => 'email',
             'multiple'    => true,
+            // keep plain IDs: the entity transformer of CategoryListType only handles a single value
+            'return_entity' => false,
             'required'    => false,
             'placeholder' => false,
         ]);
