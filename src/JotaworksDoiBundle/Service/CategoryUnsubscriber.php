@@ -149,9 +149,11 @@ class CategoryUnsubscriber
             return $email->getCategory() ? [(int) $email->getCategory()->getId()] : [];
         }
 
+        // Newsletters only (segment emails, also unpublished ones that were sent): a DOI or event email of the same
+        // domain must not be blocked, otherwise a later sign-up could never be confirmed.
         $rows = $this->em->getConnection()->fetchAllAssociative(
-            'SELECT DISTINCT category_id, from_address FROM '.MAUTIC_TABLE_PREFIX.'emails
-              WHERE category_id IS NOT NULL AND is_published = 1'
+            "SELECT DISTINCT category_id, from_address FROM ".MAUTIC_TABLE_PREFIX."emails
+              WHERE category_id IS NOT NULL AND email_type = 'list'"
         );
         $ids = [];
         foreach ($rows as $row) {

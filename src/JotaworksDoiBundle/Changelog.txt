@@ -23,6 +23,8 @@ Version 2.7.0   21.12.2026
 - NEU Beim Zusammenführen von Kontakten bleiben Listen-Abmeldungen erhalten (Mautic übernimmt lead_categories des
   aufgelösten Kontakts nicht); bei Kategorien beider Kontakte gilt die jüngere Änderung.
 - NEU Reiter „Newsletter-Listen“ im Kontakt: Status je Kategorie mit Datum und Weg der letzten Änderung.
+- „Alle Listen der Absenderdomain“ (Seite, Spam-Beschwerde) umfasst nur Kategorien von Segment-Mails, auch bereits
+  unveröffentlichter. DOI- und Veranstaltungsmails derselben Domain bleiben unberührt.
 - NEU Versand-Wächter im Mail-Editor: Eine Segment-Mail im Modus „category“ ohne Kategorie lässt sich nicht speichern.
 
 Version 2.6.1   02.12.2026
