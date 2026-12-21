@@ -3,7 +3,7 @@
 return [
     'name'        => 'JotaWorks Double-Opt-In',
     'description' => 'Adds a robust and flexible way to add a double-opt-in process (DOI) to any form in Mautic.',
-    'version'     => '2.6.1',
+    'version'     => '2.7.0',
     'author'      => 'Sebastian Fahrenkrog (Content Optimizer GmbH)',
     'parameters' => [
         // Messenger transport for the delayed DOI confirmation (link scanner protection).
@@ -39,6 +39,8 @@ return [
                     '@mautic.helper.core_parameters',
                     '@translator',
                     '@monolog.logger.mautic',
+                    '@jw.doi.category_unsubscriber',
+                    '@twig',
                 ],
                 'tags'      => ['kernel.event_subscriber']
             ],
@@ -167,6 +169,28 @@ return [
                     '@doctrine.orm.entity_manager',
                     '@doctrine',
                     '@translator',
+                    '@monolog.logger.mautic',
+                    '@jw.doi.category_unsubscriber',
+                ]
+            ],
+            // 2.7.0: category (list) unsubscribe
+            'jw.doi.category_unsubscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\Service\CategoryUnsubscriber::class,
+                'arguments' => [
+                    '@doctrine.orm.entity_manager',
+                    '@event_dispatcher',
+                    '@mautic.helper.core_parameters',
+                    '@monolog.logger.mautic',
+                ]
+            ],
+            // 2.7.0: mailto unsubscribe follows the mode "category"; everything else goes to the core processor
+            'jw.doi.mailto_unsubscribe.processor' => [
+                'class'            => \MauticPlugin\JotaworksDoiBundle\MonitoredEmail\MailtoUnsubscribeProcessor::class,
+                'decoratedService' => [\Mautic\EmailBundle\MonitoredEmail\Processor\Unsubscribe::class, 'jw.doi.mailto_unsubscribe.processor.inner'],
+                'arguments'        => [
+                    '@jw.doi.mailto_unsubscribe.processor.inner',
+                    '@mautic.message.search.contact',
+                    '@jw.doi.oneclick.service',
                     '@monolog.logger.mautic',
                 ]
             ],

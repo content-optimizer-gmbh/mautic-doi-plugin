@@ -63,6 +63,7 @@ class EmailUnsubscribeRuleExtension extends AbstractTypeExtension
                 'jw.doi.unsubscribe.mode.segments'       => UnsubscribeRule::MODE_SEGMENTS,
                 'jw.doi.unsubscribe.mode.campaign'       => UnsubscribeRule::MODE_CAMPAIGN,
                 'jw.doi.unsubscribe.mode.fixed_segments' => UnsubscribeRule::MODE_FIXED_SEGMENTS,
+                'jw.doi.unsubscribe.mode.category'       => UnsubscribeRule::MODE_CATEGORY,
             ],
             'data'        => $rule?->getMode() ?? UnsubscribeRule::MODE_GLOBAL,
         ]);

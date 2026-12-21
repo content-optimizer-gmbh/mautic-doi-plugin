@@ -23,6 +23,8 @@ class UnsubscribeRule
     public const MODE_SEGMENTS       = 'segments';
     public const MODE_CAMPAIGN       = 'campaign';
     public const MODE_FIXED_SEGMENTS = 'fixed_segments';
+    /** 2.7.0: unsubscribe only from the email's category (lead_categories.manually_removed = 1). */
+    public const MODE_CATEGORY       = 'category';
 
     /** Field setting of an email rule: do not set any contact field, even if one is set globally. */
     public const FIELD_NONE = '-';

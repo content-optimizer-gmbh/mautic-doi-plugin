@@ -20,6 +20,7 @@ use Mautic\LeadBundle\Entity\LeadList;
 use Mautic\LeadBundle\Model\FieldModel;
 use Mautic\LeadBundle\Model\LeadModel;
 use Mautic\PluginBundle\Helper\IntegrationHelper;
+use MauticPlugin\JotaworksDoiBundle\Entity\ListUnsubscribeLog;
 use MauticPlugin\JotaworksDoiBundle\Entity\UnsubscribeRule;
 use MauticPlugin\JotaworksDoiBundle\Integration\JotaworksDoiIntegration;
 use Psr\Log\LoggerInterface;
@@ -30,6 +31,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * Decision per click: rule of the email, else the global setting of the integration (default "block").
  * "auto" picks "segments" for segment (list) emails, "campaign" for emails sent by a campaign, else "block".
+ * "category" (2.7.0) unsubscribes from the email's category only (CategoryUnsubscriber); an email without
+ * category uses the fallback. In this mode the visible unsubscribe link and the mailto unsubscribe follow
+ * the same rule (OneClickRequestSubscriber, MailtoUnsubscribeProcessor); other modes leave them to core.
  *
  * Results per click:
  * - applied: the effect was performed (optionally a contact field is set first).
@@ -66,7 +70,59 @@ class OneClickUnsubscribeService
         private ManagerRegistry $registry,
         private TranslatorInterface $translator,
         private LoggerInterface $logger,
+        private CategoryUnsubscriber $categories,
     ) {
+    }
+
+    /** Path of the current request (oneclick, link, mailto, ...), written to the list unsubscribe log. */
+    private string $channel = ListUnsubscribeLog::CHANNEL_ONECLICK;
+
+    /** Mode configured for this email (rule of the email over the global setting), "auto" not resolved. */
+    public function effectiveMode(?Email $email): string
+    {
+        return $this->resolveSettings($email)['mode'];
+    }
+
+    /** True when the plugin handles every unsubscribe path of this email (mode category and a category set). */
+    public function handlesAllPaths(?Email $email): bool
+    {
+        return $email instanceof Email && null !== $email->getCategory()
+            && UnsubscribeRule::MODE_CATEGORY === $this->effectiveMode($email);
+    }
+
+    /**
+     * Unsubscribe from every category sent from the sender domain of the email ("all newsletters of
+     * <domain>" on the unsubscribe page, spam complaints). Without any category the contact is blocked.
+     *
+     * @return array<string, mixed>
+     */
+    public function unsubscribeSenderDomain(Stat $stat, string $channel): array
+    {
+        $email = $stat->getEmail();
+        $lead  = $stat->getLead();
+        $ids   = $email instanceof Email ? $this->categories->categoriesOfSenderDomain($email) : [];
+        if (!$lead instanceof Lead || [] === $ids) {
+            return $this->unsubscribe($stat, $channel, UnsubscribeRule::MODE_BLOCK);
+        }
+
+        $changed = $this->categories->unsubscribe($lead, $ids, $channel, $email?->getId(), 'domain');
+        $result  = [
+            'requested_mode' => 'category_domain',
+            'rule'           => 'request',
+            'mode'           => UnsubscribeRule::MODE_CATEGORY,
+            'channel'        => $channel,
+            'scope'          => 'domain',
+            'domain'         => $email instanceof Email ? $this->categories->senderDomain($email) : '',
+            'category_ids'   => $ids,
+            'changed'        => $changed,
+            'result'         => [] === $changed ? self::RESULT_ALREADY_APPLIED : self::RESULT_APPLIED,
+            'stat_id'        => (int) $stat->getId(),
+            'fallback_used'  => false,
+        ];
+        $this->writeTimelineEntry($lead, $email, $result);
+        $this->logger->notice('JotaworksDoi: sender domain unsubscribe', ['lead_id' => $lead->getId(), 'email_id' => $email?->getId()] + $result);
+
+        return $result;
     }
 
     /**
@@ -74,16 +130,22 @@ class OneClickUnsubscribeService
      *
      * @return array<string, mixed> what was done (also stored as properties of the timeline entry)
      */
-    public function unsubscribe(Stat $stat): array
+    public function unsubscribe(Stat $stat, string $channel = ListUnsubscribeLog::CHANNEL_ONECLICK, ?string $forceMode = null): array
     {
+        $this->channel = $channel;
         $statId   = (int) $stat->getId();
         $email    = $stat->getEmail();
         $lead     = $stat->getLead();
         $settings = $this->resolveSettings($email);
+        if (null !== $forceMode) {
+            $settings['mode']   = $forceMode;
+            $settings['source'] = 'request';
+        }
 
         $result = [
             'requested_mode' => $settings['mode'],
             'rule'           => $settings['source'],
+            'channel'        => $channel,
             'mode'           => null,
             'result'         => null,
             'fallback_used'  => false,
@@ -263,6 +325,21 @@ class OneClickUnsubscribeService
                 // isExit=false: manually_removed=1 without exit date. The segment rebuild does not add the
                 // contact again; a form submission or a "change campaign" action (manual adds) can.
                 $this->membershipManager->removeContact($lead, $campaign, false);
+
+                return $done + ['result' => self::RESULT_APPLIED];
+
+            case UnsubscribeRule::MODE_CATEGORY:
+                $category = $email?->getCategory();
+                if (null === $category) {
+                    return null;
+                }
+                $categoryId = (int) $category->getId();
+                $done       = ['mode' => $mode, 'category_ids' => [$categoryId]];
+                if ($this->categories->isUnsubscribed($lead, $categoryId)) {
+                    return $done + ['result' => self::RESULT_ALREADY_APPLIED];
+                }
+                $done += $this->setField($lead, $field);
+                $this->categories->unsubscribe($lead, [$categoryId], $this->channel, $email->getId());
 
                 return $done + ['result' => self::RESULT_APPLIED];
 

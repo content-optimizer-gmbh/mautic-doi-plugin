@@ -54,6 +54,7 @@ class JotaworksDoiIntegration extends AbstractIntegration
         UnsubscribeRule::MODE_AUTO,
         UnsubscribeRule::MODE_SEGMENTS,
         UnsubscribeRule::MODE_CAMPAIGN,
+        UnsubscribeRule::MODE_CATEGORY,
     ];
 
     public const ONECLICK_FALLBACKS = [

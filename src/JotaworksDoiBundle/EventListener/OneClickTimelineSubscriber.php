@@ -61,6 +61,14 @@ class OneClickTimelineSubscriber implements EventSubscriberInterface
                 '%email%' => $props['email_name'] ?? ('#'.$row['object_id']),
                 '%mode%'  => $this->translator->trans('jw.doi.unsubscribe.mode.'.($props['mode'] ?? 'block')),
             ]);
+            // 2.7.0: path other than one-click (link page, mailto) and "all newsletters of the domain"
+            $channel = (string) ($props['channel'] ?? 'oneclick');
+            if ('oneclick' !== $channel) {
+                $label .= ' '.$this->translator->trans('jw.doi.unsubscribe.timeline.channel.'.$channel);
+            }
+            if ('domain' === ($props['scope'] ?? null)) {
+                $label .= ' '.$this->translator->trans('jw.doi.unsubscribe.timeline.domain', ['%domain%' => (string) ($props['domain'] ?? '')]);
+            }
             if (!empty($props['fallback_used'])) {
                 $label .= ' '.$this->translator->trans('jw.doi.unsubscribe.timeline.fallback');
             }

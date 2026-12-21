@@ -1,5 +1,18 @@
 # CHANGELOG
 
+Version 2.7.0   21.12.2026
+- NEU Modus „category“ (Listen-Abmeldung) für die Abmeldung, global oder je Mail: meldet nur von der Kategorie der
+  Mail ab (lead_categories.manually_removed = 1). Mautic lässt solche Kontakte bei Segment- und Kampagnen-Mails dieser
+  Kategorie aus, Segmente bleiben unverändert. Mail ohne Kategorie: Ausweichregel.
+- NEU Im Modus „category“ gilt die Regel für alle Abmeldewege: Ein-Klick-POST (sofort, RFC 8058), sichtbarer
+  Abmeldelink (Seite mit Knopf, Schutz vor Link-Scannern; zweiter Knopf „alle Newsletter von <Absenderdomain>“)
+  und Abmeldung per Mail an +unsubscribe_<hash> (Mautics Abmelde-Prozessor wird ersetzt, alles andere geht
+  unverändert an den Kern). Andere Modi verhalten sich wie bisher.
+- NEU Tabelle jw_doi_list_unsubscribe protokolliert jede Kategorie-Ab- und -Wiederanmeldung mit Weg und Mail
+  (Mautics Zähler „Abgemeldet“ zählt nur DNC-Einträge).
+- NEU Dienst CategoryUnsubscriber (jw.doi.category_unsubscriber) für andere Plugins: unsubscribe(), resubscribe(),
+  categoriesOfSenderDomain().
+
 Version 2.6.1   02.12.2026
 - BEHOBEN Klick auf den DOI-Link und Zusammenführung kurz hintereinander: Der Seitenaufruf stand für den neuen
   Kontakt in der Hit-Warteschlange, die Bestätigung führte diesen Kontakt eine Sekunde später mit dem älteren
