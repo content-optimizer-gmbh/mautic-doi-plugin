@@ -65,6 +65,7 @@ class DoiActionHelper {
         $this->logDoiSuccess($config);            
         // the confirmed address may belong to a contact that already exists: merge, go on with the winner
         $config['lead_id'] = $this->updateLead($config, $confirmedAt);
+        $this->convertDncToListUnsubscribes($config);
         $this->removeDNC($config['leadEmail']);           
         $this->resubscribeCategories($config);
         $this->identifyLead($config['lead_id']);          
@@ -73,6 +74,33 @@ class DoiActionHelper {
 
         // the contact that survived a possible merge, e.g. for contact tokens in the success URL
         return $config['lead_id'];
+    }
+
+    /**
+     * 2.8.0: a contact with an email DNC (unsubscribed, bounced or manual) who confirms a sign-up for a
+     * list gets that list only. Before the DNC is removed, the contact is unsubscribed from every
+     * newsletter category; resubscribeCategories() then lifts the categories of this DOI action again.
+     * Only when the action names re-subscribe categories: without them the DNC removal works as before.
+     * Errors are logged; the confirmation itself goes on.
+     */
+    public function convertDncToListUnsubscribes($config): void
+    {
+        $keep = array_filter(array_map('intval', (array) ($config['resubscribeCategories'] ?? [])));
+        if (!$keep || !$this->categoryUnsubscriber) {
+            return;
+        }
+        try {
+            $lead = $this->leadModel->getEntity($config['lead_id']);
+            if (!$lead || \Mautic\LeadBundle\Entity\DoNotContact::IS_CONTACTABLE === $this->leadModel->isContactable($lead, 'email')) {
+                return;
+            }
+            $others = array_values(array_diff($this->categoryUnsubscriber->newsletterCategories(), $keep));
+            $this->categoryUnsubscriber->unsubscribe($lead, $others, 'doi', null, 'dnc');
+        } catch (\Throwable $e) {
+            if ($this->logger) {
+                $this->logger->error('JotaworksDoi: converting DNC to list unsubscribes failed', ['exception' => $e->getMessage()]);
+            }
+        }
     }
 
     /**

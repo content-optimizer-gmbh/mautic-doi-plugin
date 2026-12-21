@@ -129,6 +129,18 @@ class CategoryUnsubscriber
         }, $rows);
     }
 
+    /**
+     * Categories of all newsletter (segment) emails, published or not (2.8.0).
+     *
+     * @return int[]
+     */
+    public function newsletterCategories(): array
+    {
+        return array_map('intval', $this->em->getConnection()->fetchFirstColumn(
+            'SELECT DISTINCT category_id FROM '.MAUTIC_TABLE_PREFIX."emails WHERE category_id IS NOT NULL AND email_type = 'list'"
+        ));
+    }
+
     public function isUnsubscribed(Lead $lead, int $categoryId): bool
     {
         $row = $this->membership($lead, $categoryId);

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+Version 2.8.0   21.12.2026
+- NEU Gesperrter Kontakt (E-Mail-DNC: abgemeldet, Bounce oder manuell) bestätigt eine DOI-Anmeldung: Vor dem Aufheben
+  der Sperre wird er von allen Newsletter-Kategorien abgemeldet (Kanal doi, Herkunft „aus Sperre übernommen“), danach
+  nur für die Wiederanmelde-Kategorien der DOI-Aktion wieder angemeldet. Er bekommt also nur die Liste, für die er
+  sich angemeldet hat. Gilt nur, wenn die DOI-Aktion Wiederanmelde-Kategorien hat; sonst hebt die DOI die Sperre wie
+  bisher ganz auf.
+
 Version 2.7.0   21.12.2026
 - NEU Modus „category“ (Listen-Abmeldung) für die Abmeldung, global oder je Mail: meldet nur von der Kategorie der
   Mail ab (lead_categories.manually_removed = 1). Mautic lässt solche Kontakte bei Segment- und Kampagnen-Mails dieser

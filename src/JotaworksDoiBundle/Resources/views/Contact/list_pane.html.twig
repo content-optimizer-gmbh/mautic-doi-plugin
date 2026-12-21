@@ -21,7 +21,7 @@
                     {% endif %}
                 </td>
                 <td>{{ row.date ? dateToFull(row.date, 'UTC') : '' }}</td>
-                <td>{{ row.channel ? ('jw.doi.contact.lists.channel.' ~ row.channel)|trans : '' }}{{ row.scope == 'domain' ? ' (' ~ ('jw.doi.contact.lists.domain'|trans) ~ ')' : '' }}</td>
+                <td>{{ row.channel ? ('jw.doi.contact.lists.channel.' ~ row.channel)|trans : '' }}{{ row.scope == 'domain' ? ' (' ~ ('jw.doi.contact.lists.domain'|trans) ~ ')' : '' }}{{ row.scope == 'dnc' ? ' (' ~ ('jw.doi.contact.lists.from_dnc'|trans) ~ ')' : '' }}</td>
             </tr>
         {% else %}
             <tr><td colspan="4">{{ 'jw.doi.contact.lists.none'|trans }}</td></tr>
