@@ -68,6 +68,8 @@ class DoiEmailService
 
         $contact = new Lead();
         $contact->setNewlyCreated(true);
+        // saved first, like Mautic's own visitor contacts: the tracker loads the field values by id (2.9.4)
+        $this->leadModel->saveEntity($contact);
         // the system contact replaces the tracked one for this request only and sets no tracking cookies
         $this->contactTracker->setSystemContact($contact);
     }
