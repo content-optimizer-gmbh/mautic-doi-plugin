@@ -6,6 +6,8 @@ Version 2.9.3   22.12.2026
   Jetzt wird die Einsendung wie die eines unbekannten Besuchers behandelt: neuer Kontakt mit allen Formularaktionen, DOI
   an die eingegebene Adresse, der bekannte Kontakt und sein Cookie bleiben unverändert. Kampagnenaktion und Formulare
   ohne email_validate oder ohne DOI-Aktion arbeiten wie bisher.
+- FIX jw-frontend-routes ergänzt (doi, nothuman): Im Docker-Stack mit Frontend-Allowlist antworteten Bestätigungslinks sonst
+  mit 404.
 
 Version 2.9.2   22.12.2026
 - FIX Bestätigung mit email={email_validate}: Die E-Mail-Sperre (DNC) des bestätigten bzw. zusammengeführten Kontakts wird
