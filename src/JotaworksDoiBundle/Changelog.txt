@@ -1,5 +1,10 @@
 # CHANGELOG
 
+Version 2.6.2   22.12.2026
+- FIX Bestätigung mit email={email_validate}: Die E-Mail-Sperre (DNC) des bestätigten bzw. zusammengeführten Kontakts wird
+  aufgehoben. Bisher suchte das Plugin mit der Adresse von vor der Bestätigung (leer oder alt), die Sperre blieb.
+  Rückportierung aus 2.9.2 für Instanzen auf dem Stand 2.6.
+
 Version 2.6.1   02.12.2026
 - BEHOBEN Klick auf den DOI-Link und Zusammenführung kurz hintereinander: Der Seitenaufruf stand für den neuen
   Kontakt in der Hit-Warteschlange, die Bestätigung führte diesen Kontakt eine Sekunde später mit dem älteren
