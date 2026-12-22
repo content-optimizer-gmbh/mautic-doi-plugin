@@ -51,4 +51,9 @@ final class DoiEvents
      * Campaign action event when DOI email is triggered.
      */
     const ON_CAMPAIGN_TRIGGER_ACTION = 'jotaworks.doi.on.campaign.trigger.action';
+
+    /**
+     * Form field validator of the plugin, used to inspect the typed email_validate value (since 2.9.3).
+     */
+    const FORM_FIELD_VALIDATE = 'jotaworks.doi.on.form.field.validate';
 }

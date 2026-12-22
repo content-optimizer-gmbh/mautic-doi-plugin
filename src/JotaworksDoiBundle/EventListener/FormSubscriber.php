@@ -13,6 +13,7 @@ namespace MauticPlugin\JotaworksDoiBundle\EventListener;
 
 use Mautic\FormBundle\Event as Events;
 use Mautic\FormBundle\FormEvents;
+use MauticPlugin\JotaworksDoiBundle\DoiEvents;
 use MauticPlugin\JotaworksDoiBundle\Service\DoiEmailService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
@@ -30,6 +31,7 @@ class FormSubscriber implements EventSubscriberInterface
         return [
             FormEvents::FORM_ON_BUILD => ['onFormBuilder', 0],
             FormEvents::ON_EXECUTE_SUBMIT_ACTION => ['onFormSubmitActionSendEmail', 0],
+            DoiEvents::FORM_FIELD_VALIDATE        => ['onFormFieldValidate', 0],
         ];
     }
 
@@ -47,6 +49,13 @@ class FormSubscriber implements EventSubscriberInterface
         ];
 
         $event->addSubmitAction('jw.email.send.lead', $action);
+        // no fieldType: called for every field, before Mautic identifies the contact of the submission
+        $event->addValidator('jw.doi.typed_address', ['eventName' => DoiEvents::FORM_FIELD_VALIDATE]);
+    }
+
+    public function onFormFieldValidate(Events\ValidationEvent $event): void
+    {
+        $this->doiEmailService->separateTypedAddress($event->getField(), $event->getValue());
     }
 
     public function onFormSubmitActionSendEmail(Events\SubmissionEvent $event): void

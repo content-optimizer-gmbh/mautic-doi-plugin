@@ -3,6 +3,7 @@
 namespace MauticPlugin\JotaworksDoiBundle\Service;
 
 use Mautic\EmailBundle\Model\EmailModel;
+use Mautic\FormBundle\Entity\Field;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Model\LeadModel;
 use Mautic\LeadBundle\Tracker\ContactTracker;
@@ -38,6 +39,48 @@ class DoiEmailService
         $this->leadModel = $leadModel;
         $this->contactTracker = $contactTracker;
         $this->eventDispatcher = $eventDispatcher;
+    }
+
+    /**
+     * 2.9.3: forms with a DOI action keep the typed address in email_validate. A visitor tracked as a contact with a
+     * DIFFERENT email would get the DOI mail at the old address, and confirming there would write the typed address
+     * into that contact. Such a submission is handled like one of an unknown visitor: a new contact receives all
+     * form actions and the DOI mail, the tracked contact and its cookie stay as they are. On confirmation the new
+     * contact is merged with an existing contact of the typed address as usual.
+     *
+     * Must run before Mautic identifies the contact of the submission, i.e. during field validation.
+     */
+    public function separateTypedAddress(Field $field, mixed $value): void
+    {
+        if ('email_validate' !== $field->getMappedField() || !is_string($value) || '' === trim($value)) {
+            return;
+        }
+
+        if (!$field->getForm() || !$this->hasDoiAction($field->getForm()->getActions())) {
+            return;
+        }
+
+        $tracked = $this->contactTracker->getContact();
+        $known   = $tracked ? trim((string) $tracked->getEmail()) : '';
+        if ('' === $known || mb_strtolower($known) === mb_strtolower(trim($value))) {
+            return;
+        }
+
+        $contact = new Lead();
+        $contact->setNewlyCreated(true);
+        // the system contact replaces the tracked one for this request only and sets no tracking cookies
+        $this->contactTracker->setSystemContact($contact);
+    }
+
+    private function hasDoiAction(iterable $actions): bool
+    {
+        foreach ($actions as $action) {
+            if ('jw.email.send.lead' === $action->getType()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function sendDoiEmail(Lead $lead, array $config, array $data, array $tokens, int $submissionId = 0): bool

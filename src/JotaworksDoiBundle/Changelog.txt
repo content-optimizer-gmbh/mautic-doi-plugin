@@ -1,5 +1,12 @@
 # CHANGELOG
 
+Version 2.9.3   22.12.2026
+- FIX Formulare mit DOI-Aktion und email_validate: Gibt ein per Cookie erkannter Kontakt mit anderer E-Mail-Adresse eine
+  Adresse ein, gingen die DOI-Mail an die alte Adresse und die Bestätigung schrieb die neue Adresse in den alten Kontakt.
+  Jetzt wird die Einsendung wie die eines unbekannten Besuchers behandelt: neuer Kontakt mit allen Formularaktionen, DOI
+  an die eingegebene Adresse, der bekannte Kontakt und sein Cookie bleiben unverändert. Kampagnenaktion und Formulare
+  ohne email_validate oder ohne DOI-Aktion arbeiten wie bisher.
+
 Version 2.9.2   22.12.2026
 - FIX Bestätigung mit email={email_validate}: Die E-Mail-Sperre (DNC) des bestätigten bzw. zusammengeführten Kontakts wird
   aufgehoben. Bisher suchte das Plugin mit der Adresse von vor der Bestätigung (leer oder alt), die Sperre blieb.
