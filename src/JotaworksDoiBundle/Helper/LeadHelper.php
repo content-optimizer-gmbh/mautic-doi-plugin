@@ -11,7 +11,10 @@ class LeadHelper {
      * gleichnamiges Kontaktfeld existiert (doi_ip und doi_timestamp sind genau
      * solche Felder).
      */
-    private const SPECIAL_TOKENS = ['doi_ip', 'doi_timestamp', 'tokenid'];
+    private const SPECIAL_TOKENS = ['doi_ip', 'doi_timestamp', 'tokenid', 'uuid'];
+
+    /** Purpose prefix, so the hash is worthless for anything else that is signed with the same secret. */
+    private const UUID_PURPOSE = 'jw-doi-uuid|';
 
     /**
      * Formats a point in time (default: now) in the timezone Mautic DISPLAYS dates in.
@@ -64,6 +67,24 @@ class LeadHelper {
     }
 
     /**
+     * 2.11.0: key for personal links such as preference pages ({uuid}). It depends only on the address and Mautic's
+     * secret_key, so a later confirmation or a merge writes the same value and links in older emails keep working
+     * ({tokenid} is random and changes with every confirmation).
+     *
+     * @return string 40 hex characters, '' without address or secret
+     */
+    public static function uuidForEmail(string $email, ?string $secret = null): string
+    {
+        $email  = mb_strtolower(trim($email));
+        $secret ??= (string) (new \Mautic\CoreBundle\Loader\ParameterLoader())->getParameterBag()->get('secret_key', '');
+        if ('' === $email || '' === $secret) {
+            return '';
+        }
+
+        return substr(hash_hmac('sha256', self::UUID_PURPOSE.$email, $secret), 0, 40);
+    }
+
+    /**
      * @param \DateTimeInterface|null $confirmedAt time written for {doi_timestamp}; null = now
      *
      * @return list<string> aliases skipped because their value kept an unresolved placeholder: a token like
@@ -85,6 +106,7 @@ class LeadHelper {
         $leadFields = $lead->getFields(true);
 
         $leadValues = [];
+        $uuidAliases = [];
         foreach($leadValueConfigs as $leadValueConfig)
         {
             list($leadFieldAlias, $leadFieldValue) = array_merge( explode( '=', $leadValueConfig ), array( true ) );
@@ -92,6 +114,11 @@ class LeadHelper {
             // we replace tokens if any
             if($leadFieldAlias && $leadFieldValue)
             {
+                if ('{uuid}' === trim((string) $leadFieldValue)) {
+                    $uuidAliases[] = $leadFieldAlias;
+                    continue;
+                }
+
                 $timestring = self::timeInDisplayTimezone($confirmedAt);
 
                 //generate token
@@ -129,6 +156,16 @@ class LeadHelper {
                 $leadValues[$leadFieldAlias] = $leadFieldValue;
             }
 
+        }
+
+        // 2.11.0: after the loop, because the same update usually writes the confirmed address (email={email_validate})
+        foreach ($uuidAliases as $alias) {
+            $uuid = self::uuidForEmail((string) ($leadValues['email'] ?? $lead->getEmail()));
+            if ('' === $uuid) {
+                $skipped[] = $alias;
+                continue;
+            }
+            $leadValues[$alias] = $uuid;
         }
 
         if(!empty($leadValues) && !empty($leadFields)){

@@ -1,5 +1,12 @@
 # CHANGELOG
 
+Version 2.11.0   22.12.2026
+- NEU Platzhalter {uuid} für „Kontaktfelder aktualisieren“ in DOI-Aktionen (Formular und Kampagne): schreibt bei der
+  Bestätigung einen Schlüssel für persönliche Links, z. B. uuid={uuid} für eine Abmelde- oder Einstellungsseite. Er hängt
+  nur von der Adresse und Mautics secret_key ab und bleibt bei jeder weiteren Bestätigung gleich. {tokenid} erzeugt
+  dagegen jedes Mal einen neuen Zufallswert, Links in älteren Mails wären danach tot.
+- NEU Links mit {contactfield=uuid} werden nicht mehr klickgetrackt (gleicher Grund wie bei den DOI-Links in 2.10.0).
+
 Version 2.10.0   22.12.2026
 - NEU Einstellung „Kategorien, die immer als Liste gelten“ (oneclick_lists): Die Abmeldung je Liste wirkt damit schon vor
   dem ersten Newsletter und bei Strecken, die nur aus Kampagnen-Mails bestehen. Bisher sperrte der Abmeldelink dort die

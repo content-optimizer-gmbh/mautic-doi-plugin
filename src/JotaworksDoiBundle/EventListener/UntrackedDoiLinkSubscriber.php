@@ -9,7 +9,7 @@ use Mautic\PageBundle\PageEvents;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Keeps the personal DOI links out of the click tracking (2.10.0).
+ * Keeps the personal DOI links (2.10.0) and links with the contact's uuid (2.11.0) out of the click tracking.
  *
  * Mautic resolves a tracked link once per email and process and reuses the redirect for every further
  * recipient. In a campaign run all reminders would carry the confirmation link of the first contact, so
@@ -17,7 +17,8 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 class UntrackedDoiLinkSubscriber implements EventSubscriberInterface
 {
-    private const PERSONAL_TOKENS = ['{doi_url}', '{doi_nothuman}', '{jw_nothuman}'];
+    /** {contactfield=uuid}: key of personal pages such as a preference page (2.11.0) */
+    private const PERSONAL_TOKENS = ['{doi_url}', '{doi_nothuman}', '{jw_nothuman}', '{contactfield=uuid}'];
 
     public static function getSubscribedEvents(): array
     {
