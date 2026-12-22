@@ -1,5 +1,9 @@
 # CHANGELOG
 
+Version 2.9.2   22.12.2026
+- FIX Bestätigung mit email={email_validate}: Die E-Mail-Sperre (DNC) des bestätigten bzw. zusammengeführten Kontakts wird
+  aufgehoben. Bisher suchte das Plugin mit der Adresse von vor der Bestätigung (leer oder alt), die Sperre blieb.
+
 Version 2.9.1   21.12.2026
 - FIX Formularaktionen „Von Liste abmelden“ und „DOI-E-Mail senden“ ließen sich nicht mehr bearbeiten (Fehler 500
   „Expected an array“), sobald Kategorien gespeichert waren: Die Kategorie-Felder behalten jetzt die IDs.

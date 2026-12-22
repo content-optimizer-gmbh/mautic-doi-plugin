@@ -66,7 +66,7 @@ class DoiActionHelper {
         // the confirmed address may belong to a contact that already exists: merge, go on with the winner
         $config['lead_id'] = $this->updateLead($config, $confirmedAt);
         $this->convertDncToListUnsubscribes($config);
-        $this->removeDNC($config['leadEmail']);           
+        $this->removeDNC($this->confirmedEmail($config));
         $this->resubscribeCategories($config);
         $this->identifyLead($config['lead_id']);          
         $this->trackPageHit($config);
@@ -166,6 +166,18 @@ class DoiActionHelper {
         $event = new ContactIdentificationEvent($clickthrough);
 
         $this->eventDispatcher->dispatch($event, LeadEvents::ON_CLICKTHROUGH_IDENTIFICATION);
+    }
+
+    /**
+     * 2.9.2: address of the contact after the confirmation. $config['leadEmail'] is read before updateLead(), so with
+     * email_validate it is still empty (or an old address) and the DNC of the confirmed contact would stay.
+     */
+    private function confirmedEmail($config): string
+    {
+        $lead  = $this->leadModel->getEntity($config['lead_id']);
+        $email = $lead ? (string) $lead->getEmail() : '';
+
+        return '' !== $email ? $email : (string) ($config['leadEmail'] ?? '');
     }
 
     public function removeDNC($email)
