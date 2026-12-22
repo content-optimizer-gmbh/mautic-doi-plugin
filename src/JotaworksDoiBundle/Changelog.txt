@@ -1,5 +1,11 @@
 # CHANGELOG
 
+Version 2.6.3   22.12.2026
+- BEHOBEN DOI-Erinnerung aus einer Kampagne: Schrieb ein Lauf mehrere Kontakte an, trugen alle Mails den
+  Bestätigungslink des ersten Kontakts, ein Klick bestätigte so einen fremden Kontakt. Ursache war Mautics
+  Klick-Tracking, das einen Link je Mail und Prozess nur einmal auflöst. {doi_url}, {doi_nothuman} und
+  {jw_nothuman} werden nicht mehr getrackt. Rückportierung aus 2.10.0.
+
 Version 2.6.2   22.12.2026
 - FIX Bestätigung mit email={email_validate}: Die E-Mail-Sperre (DNC) des bestätigten bzw. zusammengeführten Kontakts wird
   aufgehoben. Bisher suchte das Plugin mit der Adresse von vor der Bestätigung (leer oder alt), die Sperre blieb.

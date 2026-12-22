@@ -3,7 +3,7 @@
 return [
     'name'        => 'JotaWorks Double-Opt-In',
     'description' => 'Adds a robust and flexible way to add a double-opt-in process (DOI) to any form in Mautic.',
-    'version'     => '2.6.2',
+    'version'     => '2.6.3',
     'author'      => 'Sebastian Fahrenkrog (Content Optimizer GmbH)',
     'parameters' => [
         // Messenger transport for the delayed DOI confirmation (link scanner protection).
@@ -20,6 +20,11 @@ return [
                     '@jw.doi.email.service',
                 ],
                 'tags'      => ['kernel.event_subscriber']
+            ],
+            // 2.6.3: personal DOI links are never click-tracked (Mautic would reuse the first recipient's link)
+            'jw.doi.untracked_link.subscriber' => [
+                'class' => \MauticPlugin\JotaworksDoiBundle\EventListener\UntrackedDoiLinkSubscriber::class,
+                'tags'  => ['kernel.event_subscriber']
             ],
             // 2.3.0: bait link {jw_nothuman} in every sent mail when the link scanner protection is on
             'jw.doi.linkscanner.bait.subscriber' => [
