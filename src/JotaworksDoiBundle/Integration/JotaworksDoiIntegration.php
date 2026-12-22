@@ -49,6 +49,9 @@ class JotaworksDoiIntegration extends AbstractIntegration
     /** Feature setting (2.4.1): value for that field. */
     public const FEATURE_ONECLICK_FIELD_VALUE = 'oneclick_field_value';
 
+    /** Feature setting (2.10.0): email categories that always count as newsletter lists in mode "category". */
+    public const FEATURE_ONECLICK_LISTS = 'oneclick_lists';
+
     public const ONECLICK_MODES = [
         UnsubscribeRule::MODE_BLOCK,
         UnsubscribeRule::MODE_AUTO,
@@ -183,6 +186,26 @@ class JotaworksDoiIntegration extends AbstractIntegration
             ]
         );
 
+        $listChoices = $this->categoryChoices();
+        $builder->add(
+            self::FEATURE_ONECLICK_LISTS,
+            ChoiceType::class,
+            [
+                'label'       => 'jw.doi.integration.oneclick.lists',
+                'label_attr'  => ['class' => 'control-label'],
+                'required'    => false,
+                'multiple'    => true,
+                'choices'     => $listChoices,
+                'choice_translation_domain' => false,
+                // a deleted category must not block saving the settings
+                'data'        => array_values(array_intersect(array_map('intval', (array) ($data[self::FEATURE_ONECLICK_LISTS] ?? [])), $listChoices)),
+                'attr'        => [
+                    'class'   => 'form-control',
+                    'tooltip' => 'jw.doi.integration.oneclick.lists.tooltip',
+                ],
+            ]
+        );
+
         $fieldChoices = ['jw.doi.unsubscribe.field.none' => ''];
         foreach ($this->fieldModel->getFieldList(false) as $alias => $label) {
             $fieldChoices[$label.' ('.$alias.')'] = $alias;
@@ -218,6 +241,22 @@ class JotaworksDoiIntegration extends AbstractIntegration
                 ],
             ]
         );
+    }
+
+    /**
+     * @return array<string, int> "title (ID)" => id of the email categories
+     */
+    private function categoryChoices(): array
+    {
+        $rows = $this->em->getConnection()->fetchAllAssociative(
+            'SELECT id, title FROM '.MAUTIC_TABLE_PREFIX."categories WHERE bundle = 'email' ORDER BY title"
+        );
+        $choices = [];
+        foreach ($rows as $row) {
+            $choices[$row['title'].' ('.$row['id'].')'] = (int) $row['id'];
+        }
+
+        return $choices;
     }
 
     /**

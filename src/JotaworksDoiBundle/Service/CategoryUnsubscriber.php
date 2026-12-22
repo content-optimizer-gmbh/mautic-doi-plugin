@@ -12,7 +12,9 @@ use Mautic\EmailBundle\Entity\Email;
 use Mautic\LeadBundle\Entity\Lead;
 use Mautic\LeadBundle\Event\CategoryChangeEvent;
 use Mautic\LeadBundle\LeadEvents;
+use Mautic\PluginBundle\Helper\IntegrationHelper;
 use MauticPlugin\JotaworksDoiBundle\Entity\ListUnsubscribeLog;
+use MauticPlugin\JotaworksDoiBundle\Integration\JotaworksDoiIntegration;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -34,7 +36,23 @@ class CategoryUnsubscriber
         private EventDispatcherInterface $dispatcher,
         private CoreParametersHelper $coreParametersHelper,
         private LoggerInterface $logger,
+        private ?IntegrationHelper $integrationHelper = null,
     ) {
+    }
+
+    /**
+     * Categories set as lists in the plugin settings (2.10.0). They count as newsletters before the first
+     * segment email was sent, and for lists that only consist of campaign emails.
+     *
+     * @return int[]
+     */
+    public function configuredLists(): array
+    {
+        $integration = $this->integrationHelper?->getIntegrationObject(JotaworksDoiIntegration::INTEGRATION_NAME);
+        $settings    = $integration instanceof JotaworksDoiIntegration ? $integration->getIntegrationSettings()?->getFeatureSettings() : null;
+        $ids         = is_array($settings) ? (array) ($settings[JotaworksDoiIntegration::FEATURE_ONECLICK_LISTS] ?? []) : [];
+
+        return array_values(array_unique(array_filter(array_map('intval', $ids))));
     }
 
     /**
@@ -103,10 +121,12 @@ class CategoryUnsubscriber
                FROM {$p}categories c
                LEFT JOIN {$p}lead_categories lc ON lc.category_id = c.id AND lc.lead_id = :lead
               WHERE lc.id IS NOT NULL
+                 OR c.id IN (:lists)
                  OR c.id IN (SELECT e.category_id FROM {$p}emails e
                               WHERE e.category_id IS NOT NULL AND e.is_published = 1 AND e.email_type = 'list')
               ORDER BY c.title",
-            ['lead' => $lead->getId()]
+            ['lead' => $lead->getId(), 'lists' => $this->configuredLists() ?: [0]],
+            ['lists' => ArrayParameterType::INTEGER]
         );
 
         return array_map(static function (array $r): array {
@@ -150,9 +170,11 @@ class CategoryUnsubscriber
     /** @return int[] */
     private function loadNewsletterCategories(): array
     {
-        return array_map('intval', $this->em->getConnection()->fetchFirstColumn(
+        $sent = array_map('intval', $this->em->getConnection()->fetchFirstColumn(
             'SELECT DISTINCT category_id FROM '.MAUTIC_TABLE_PREFIX."emails WHERE category_id IS NOT NULL AND email_type = 'list' AND sent_count > 0"
         ));
+
+        return array_values(array_unique(array_merge($sent, $this->configuredLists())));
     }
 
     public function isUnsubscribed(Lead $lead, int $categoryId): bool
@@ -180,7 +202,10 @@ class CategoryUnsubscriber
         // stray unsent draft cannot pull a template category such as the DOI mails in).
         $rows = $this->em->getConnection()->fetchAllAssociative(
             "SELECT DISTINCT category_id, from_address FROM ".MAUTIC_TABLE_PREFIX."emails
-              WHERE category_id IS NOT NULL AND email_type = 'list' AND sent_count > 0"
+              WHERE category_id IS NOT NULL
+                AND ((email_type = 'list' AND sent_count > 0) OR category_id IN (:lists))",
+            ['lists' => $this->configuredLists() ?: [0]],
+            ['lists' => ArrayParameterType::INTEGER]
         );
         $ids = [];
         foreach ($rows as $row) {

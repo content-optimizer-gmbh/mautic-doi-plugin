@@ -1,5 +1,13 @@
 # CHANGELOG
 
+Version 2.10.0   22.12.2026
+- NEU Einstellung „Kategorien, die immer als Liste gelten“ (oneclick_lists): Die Abmeldung je Liste wirkt damit schon vor
+  dem ersten Newsletter und bei Strecken, die nur aus Kampagnen-Mails bestehen. Bisher sperrte der Abmeldelink dort die
+  Adresse ganz. Ohne Auswahl bleibt alles wie bisher.
+- FIX Erinnerungen aus Kampagnen trugen alle denselben Bestätigungslink, wenn ein Lauf mehrere Kontakte anschrieb: Mautics
+  Klick-Tracking verwendet den ersten aufgelösten Link für alle weiter. Ein Klick bestätigte dann einen fremden Kontakt.
+  Die DOI-Links werden jetzt nicht mehr klickgetrackt.
+
 Version 2.9.4   22.12.2026
 - FIX 2.9.3 brach im beschriebenen Fall (bekannter Kontakt gibt andere Adresse ein) beim Absenden mit Fehler 500 ab. Der
   neue Kontakt wird jetzt vor der Übergabe an den Tracker gespeichert.
