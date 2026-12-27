@@ -1,6 +1,6 @@
 # CHANGELOG
 
-[Unreleased] – 1.5.0
+Version 1.5.0   27.12.2026
 - FIX Der Einwilligungsnachweis ging beim Aufräumen verloren: Er stand nur in Mautics audit_log, und
   mautic:maintenance:cleanup löscht dort alles, was älter als --days-old ist. Er liegt jetzt in der eigenen Tabelle
   jw_doi_consent und verschwindet nur noch zusammen mit dem Kontakt. Beim Zusammenführen wandert er mit.
