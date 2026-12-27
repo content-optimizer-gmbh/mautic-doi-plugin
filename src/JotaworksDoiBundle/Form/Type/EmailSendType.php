@@ -26,7 +26,9 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\UrlType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\GreaterThanOrEqual;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use MauticPlugin\JotaworksDoiBundle\Service\RequestStore;
 use Mautic\CoreBundle\Translation\Translator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Validator\Constraints\Url;
@@ -296,6 +298,25 @@ class EmailSendType extends AbstractType
                 ]
             );   
             
+            // 2.13.0: how long the confirmation link works, 0 = unlimited
+            $builder->add(
+                'link_validity_days',
+                NumberType::class,
+                [
+                    'label'      => 'jw.doi.link_validity_days',
+                    'label_attr' => ['class' => 'control-label'],
+                    'attr'       => [
+                        'class'   => 'form-control',
+                        'tooltip' => 'jw.doi.link_validity_days.tooltip',
+                        'min'     => 0,
+                    ],
+                    'data'        => $options['data']['link_validity_days'] ?? RequestStore::DEFAULT_VALIDITY_DAYS,
+                    'scale'       => 0,
+                    'required'    => false,
+                    'constraints' => [new GreaterThanOrEqual(['value' => 0])],
+                ]
+            );
+
             $builder->add(
                 'lead_field_update',
                 TextType::class,

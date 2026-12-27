@@ -3,6 +3,7 @@
 # Needs an image with a Mautic 7 code base in /srv/mautic (default jw-sim:1). Nothing outside is touched.
 #   tests/env.sh up     create and install (once)
 #   tests/env.sh test   install the previous release, seed, update to the working copy, run all tests
+#   tests/env.sh links  only the link tests
 #   tests/env.sh stop
 set -eu
 cd "$(dirname "$0")/.."
@@ -28,6 +29,7 @@ install_mautic() {
 $parameters = array(
     'db_driver' => 'pdo_mysql', 'db_host' => 'doifix-db', 'db_port' => '3306', 'db_name' => 'mautic',
     'db_user' => 'mautic', 'db_password' => 'doifix', 'db_table_prefix' => 't_', 'site_url' => 'http://doi.test',
+    'mailer_dsn' => 'null://default', 'messenger_dsn_jotaworks_doi' => 'doctrine://default?queue_name=jotaworks_doi',
     'secret_key' => 'doifix-test-secret-key-0123456789abcdef0123456789abcdef',
 );
 PHP
@@ -55,6 +57,18 @@ put_plugin() {
 
 run() { echo "== $1"; in_m "php /tmp/tests/$1"; }
 
+# short links: real long links sent with the old version, then update
+links() {
+    # workers of an earlier test web server survive it and would answer with old code
+    docker restart -t 1 "$M" >/dev/null
+    install_mautic
+    docker exec "$M" rm -rf /tmp/tests && docker cp tests/integration "$M:/tmp/tests"
+    put_plugin "$OLD"
+    run link_seed.php
+    put_plugin worktree
+    run link_test.php
+}
+
 case "${1:-}" in
     up) up ;;
     stop) docker stop "$M" doifix-db ;;
@@ -70,6 +84,8 @@ case "${1:-}" in
         docker exec "$M" rm -rf /tmp/tests && docker cp tests/integration "$M:/tmp/tests"
         put_plugin worktree
         run fresh_test.php
+        links
         ;;
-    *) echo "usage: $0 up|test|stop" >&2; exit 2 ;;
+    links) up; links ;;
+    *) echo "usage: $0 up|test|links|stop" >&2; exit 2 ;;
 esac

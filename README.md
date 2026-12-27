@@ -17,7 +17,7 @@ In short: It helps you to implement a simple and reliable method to collect opt-
 ## Features
 
 - Multi Campaign Support: Tracks opt-ins across multiple topics / subscribtions for every contact
-- Cryptografically protected confirmation links
+- Short, random confirmation links that work once and expire (30 days by default)
 - Proof of every opt-in in its own table, kept until the contact is deleted (see the plugin README)
 
 

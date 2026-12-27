@@ -85,6 +85,9 @@ class FormSubscriber implements EventSubscriberInterface
             // 2.5.0: lets DOI_SUCCESSFUL listeners find the exact submission
             'submission_id' => $submissionId,
             'hash' => md5(uniqid()),
+            // 2.13.0
+            'email_id' => $config['email'] ?? null,
+            'link_validity_days' => $config['link_validity_days'] ?? null,
         ];
 
         if (!$this->doiEmailService->shouldDoiProcessStart($lead, $data, $submissionId)) {

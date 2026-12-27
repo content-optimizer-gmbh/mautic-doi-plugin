@@ -1,5 +1,20 @@
 # CHANGELOG
 
+[Unreleased] – 2.13.0
+- NEU Kurzer Bestätigungslink: /doi/ plus 22 zufällige Zeichen (128 Bit) statt der verschlüsselten Aktionen. In der
+  neuen Tabelle jw_doi_request steht nur der Hash, dazu ein Schnappschuss der Aktionen zum Versandzeitpunkt, Versand,
+  Ablauf und Bestätigung.
+- FIX Jeder Link bestätigt nur noch einmal. Bisher führte jeder weitere Klick alle Aktionen erneut aus und hob auch
+  eine spätere Abmeldung wieder auf. Weitere Klicks zeigen nur die Erfolgsseite bzw. leiten weiter. Scheitert eine
+  Aktion, holt der nächste Klick die Bestätigung nach.
+- NEU Gültigkeit je Formular- und Kampagnenaktion („Link gültig (Tage)“), Standard 30, 0 = unbegrenzt. Gilt auch für
+  bestehende Aktionen ohne Einstellung, sobald sie eine neue Mail senden. Abgelaufene Links zeigen einen Hinweis.
+- Bereits verschickte lange Links bleiben gültig, ohne Ablauf, aber einmalig. Sie werden nicht mehr angewendet, wenn
+  schon bestätigt wurde oder nach dem Versand eine Abmeldung kam (Grenzen: siehe README).
+- NEU Kontaktverlauf: „DOI-E-Mail verschickt“ und „DOI bestätigt“ (Idee: LeuchtfeuerDoiBundle, Code eigenständig).
+- Weiterleitung nach der Bestätigung mit 302 statt 301 (ein gespeicherter 301 würde den Ablauf umgehen). Ungültige
+  Links zeigen eine Hinweisseite statt einer leeren Antwort.
+
 [Unreleased] – 2.12.0
 - FIX Der Einwilligungsnachweis ging beim Aufräumen verloren: Er stand nur in Mautics audit_log, und
   mautic:maintenance:cleanup löscht dort alles, was älter als --days-old ist. Er liegt jetzt in der eigenen Tabelle

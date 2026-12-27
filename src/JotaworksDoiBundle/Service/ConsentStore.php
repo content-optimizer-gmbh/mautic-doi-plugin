@@ -14,67 +14,44 @@ use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
  *
  * Kept free of Doctrine entities and PHP 8 syntax so that all plugin branches share this file.
  */
-class ConsentStore
+class ConsentStore extends ContactTableStore
 {
     public const TABLE = 'jw_doi_consent';
-
-    /** @var Connection */
-    private $db;
-
-    /** @var string */
-    private $prefix;
 
     /** @var object|null Mautic's CoreParametersHelper */
     private $parameters;
 
     public function __construct(Connection $db, $parameters = null, ?string $prefix = null)
     {
-        $this->db         = $db;
+        parent::__construct($db, $prefix);
         $this->parameters = $parameters;
-        $this->prefix     = $prefix ?? (string) MAUTIC_TABLE_PREFIX;
     }
 
-    /**
-     * Creates the table if it is missing; an existing table and its rows are never touched.
-     */
-    public function ensureTable(): void
+    protected function tableName(): string
     {
-        if ($this->tableExists()) {
-            return;
-        }
+        return self::TABLE;
+    }
 
-        // the foreign key needs exactly the type of leads.id (signed in Mautic 4, unsigned since Mautic 5)
-        $idType = (string) $this->db->fetchOne(
-            'SELECT COLUMN_TYPE FROM information_schema.COLUMNS
-             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
-            [$this->prefix.'leads', 'id']
-        );
-        if ('' === $idType) {
-            throw new \RuntimeException('JotaworksDoi: column '.$this->prefix.'leads.id not found');
-        }
+    protected function columnSql(string $leadIdType): string
+    {
+        $name = $this->table();
 
-        $table = $this->table();
-        $this->db->executeStatement("CREATE TABLE IF NOT EXISTS {$table} (
-            id INT UNSIGNED AUTO_INCREMENT NOT NULL,
-            lead_id {$idType} NOT NULL,
-            audit_log_id BIGINT UNSIGNED DEFAULT NULL,
+        return "audit_log_id BIGINT UNSIGNED DEFAULT NULL,
             date_added DATETIME NOT NULL,
             ip_address VARCHAR(191) DEFAULT '' NOT NULL,
             details LONGTEXT NOT NULL,
-            INDEX {$this->prefix}jw_doi_consent_lead (lead_id),
-            INDEX {$this->prefix}jw_doi_consent_date (date_added),
-            UNIQUE INDEX {$this->prefix}jw_doi_consent_audit (audit_log_id),
-            CONSTRAINT {$this->prefix}jw_doi_consent_lead_fk FOREIGN KEY (lead_id)
-                REFERENCES {$this->prefix}leads (id) ON DELETE CASCADE,
-            PRIMARY KEY (id)
-        ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB");
+            INDEX {$name}_date (date_added),
+            UNIQUE INDEX {$name}_audit (audit_log_id),";
     }
 
-    public function tableExists(): bool
+    /**
+     * True if a confirmation with this DOI hash is stored for the contact.
+     */
+    public function isConfirmed(int $leadId, string $hash): bool
     {
         return false !== $this->db->fetchOne(
-            'SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
-            [$this->prefix.self::TABLE]
+            'SELECT 1 FROM '.$this->table().' WHERE lead_id = ? AND details LIKE ? LIMIT 1',
+            [$leadId, '%'.serialize('hash').serialize($hash).'%']
         );
     }
 
@@ -138,32 +115,6 @@ class ConsentStore
              ) t
              WHERE t.contact_id IS NOT NULL"
         );
-    }
-
-    public function moveContact(int $fromLeadId, int $toLeadId): void
-    {
-        $this->db->update($this->table(), ['lead_id' => $toLeadId], ['lead_id' => $fromLeadId]);
-    }
-
-    private function table(): string
-    {
-        return $this->prefix.self::TABLE;
-    }
-
-    /**
-     * The contact itself or, if it was merged in the meantime, the contact it was merged into.
-     */
-    private function survivingContact(int $leadId): ?int
-    {
-        if (false !== $this->db->fetchOne('SELECT 1 FROM '.$this->prefix.'leads WHERE id = ?', [$leadId])) {
-            return $leadId;
-        }
-        $winner = $this->db->fetchOne(
-            'SELECT contact_id FROM '.$this->prefix.'contact_merge_records WHERE merged_id = ? ORDER BY id DESC LIMIT 1',
-            [$leadId]
-        );
-
-        return false === $winner ? null : (int) $winner;
     }
 
     private function auditLogId(int $leadId, string $details): ?int

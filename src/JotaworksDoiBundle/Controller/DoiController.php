@@ -20,7 +20,9 @@ use MauticPlugin\JotaworksDoiBundle\QueueEvents;
 use MauticPlugin\JotaworksDoiBundle\QueueName;
 use MauticPlugin\JotaworksDoiBundle\Helper\DoiActionHelper;
 use MauticPlugin\JotaworksDoiBundle\Helper\NotHumanClickHelper;
+use MauticPlugin\JotaworksDoiBundle\Service\ConfirmationService;
 use MauticPlugin\JotaworksDoiBundle\Service\DelayedConfirmationService;
+use MauticPlugin\JotaworksDoiBundle\Service\RequestStore;
 
 use Doctrine\Persistence\ManagerRegistry;
 use Mautic\CoreBundle\Controller\AbstractFormController;
@@ -61,7 +63,9 @@ class DoiController extends AbstractFormController
         LeadModel $leadModel,
         DoiActionHelper $doiActionHelper,
         NotHumanClickHelper $notHumanClickHelper,
-        DelayedConfirmationService $delayedConfirmation
+        DelayedConfirmationService $delayedConfirmation,
+        private ConfirmationService $confirmation,
+        private RequestStore $requests
     ) {
 
         $this->encryptionHelper = $encryptionHelper;
@@ -83,55 +87,86 @@ class DoiController extends AbstractFormController
         );
     }    
 
-    protected function decryptDoiActions($enc)
+    /**
+     * Old links carry the encrypted actions themselves.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function decryptDoiActions(string $enc): ?array
     {
-        //Get doi parameters
-        if (!$enc) {
-            http_response_code(400);
-            die();
+        try {
+            $config = $this->encryptionHelper->decrypt(Base64Helper::prepare_base64_url_decode($enc), true);
+        } catch (\Throwable $e) {
+            return null;
         }
 
-        //get base64 string
-        $base64 = Base64Helper::prepare_base64_url_decode($enc);
-
-        //decrypt string
-        $config = $this->encryptionHelper->decrypt($base64, true);
-        if (!$config || !is_array($config)) {
-            http_response_code(401);
-            die();
-        }
-
-        $lead = $this->leadModel->getEntity($config['lead_id']);
-        if (!$lead) {
-            http_response_code(400);
-            die();
-        }
-        $leadEmail = $lead !== null ? $lead->getEmail() : null;
-        $config['leadEmail'] = $leadEmail;
-
-        return $config;
+        return is_array($config) && !empty($config['lead_id']) ? $config : null;
     }
 
+    /**
+     * Content of a link: token (2.13.0) or encrypted actions.
+     *
+     * @return array{0: array<string, mixed>|null, 1: array<string, mixed>|null} config and request row of a token link
+     */
+    private function resolveLink(string $link): array
+    {
+        if (!RequestStore::isToken($link)) {
+            return [$this->decryptDoiActions($link), null];
+        }
+        $request = $this->requests->tableExists() ? $this->requests->findByToken($link) : null;
+        if (!$request) {
+            return [null, null];
+        }
+        $config               = unserialize($request['config'], ['allowed_classes' => false]);
+        $config['lead_id']    = (int) $request['lead_id'];
+        $config['request_id'] = (int) $request['id'];
+
+        return [$config, $request];
+    }
+
+    private function hintPage(string $reason, int $status): Response
+    {
+        $response = $this->delegateView([
+            'viewParameters'  => ['reason' => $reason],
+            'contentTemplate' => '@JotaworksDoi/Doi/expired.html.twig',
+        ]);
+        $response->setStatusCode($status);
+
+        return $response;
+    }
 
     /**
      * Doi confirmation action
      *
-     * @param string $enc
-     * @return JsonResponse|\Symfony\Component\HttpFoundation\Response
+     * @param string $enc token or, for links sent before 2.13.0, the encrypted actions
      */
-    public function indexAction($enc = false)
+    public function indexAction($enc = false): Response
     {
-        //try to decrypt doi action config
-        $config = $this->decryptDoiActions($enc);
+        [$config, $request] = $this->resolveLink((string) $enc);
+        if (null === $config) {
+            return $this->hintPage('invalid', 404);
+        }
+        if ($request && $this->requests->isExpired($request)) {
+            return $this->hintPage('expired', 410);
+        }
 
-        // Link scanner protection (opt-in plugin setting): apply the DOI actions only after a
-        // delay and only if the bait link {doi_nothuman} of the same mail was not requested.
-        // Off (default): actions are applied immediately as before.
-        $leadId = $config['lead_id'];
-        if ($this->delayedConfirmation->isEnabled()) {
-            $this->delayedConfirmation->dispatch($config);
-        } else {
-            $leadId = $this->doiActionHelper->applyDoiActions($config) ?? $leadId;
+        // the contact may have been merged since the link was sent
+        $leadId = $this->requests->survivingContact((int) $config['lead_id']);
+        $lead   = $leadId ? $this->leadModel->getEntity($leadId) : null;
+        if (!$lead) {
+            return $this->hintPage('invalid', 404);
+        }
+        $config['lead_id']   = $leadId;
+        $config['leadEmail'] = $lead->getEmail();
+
+        // A link confirms once; later clicks only see the success page. Link scanner protection (opt-in plugin
+        // setting): apply the actions only after a delay and only if the bait link was not requested.
+        if (!$request || RequestStore::CONFIRMED !== $request['status']) {
+            if ($this->delayedConfirmation->isEnabled()) {
+                $this->delayedConfirmation->dispatch($config);
+            } else {
+                $leadId = $this->confirmation->confirm($config);
+            }
         }
 
         // Without a success URL in the DOI action a redirect would fail ("Cannot redirect to an empty URL", 500)
@@ -144,8 +179,8 @@ class DoiController extends AbstractFormController
             ]);
         }
 
-        //redirect to doi success url
-        return $this->redirect($this->replaceContactTokens($url, (int) $leadId), 301);
+        // 302: a cached permanent redirect would hide the expiry of the link
+        return $this->redirect($this->replaceContactTokens($url, (int) $leadId), 302);
     }
 
     /**

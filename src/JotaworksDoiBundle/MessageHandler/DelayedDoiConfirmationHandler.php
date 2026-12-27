@@ -6,6 +6,7 @@ use MauticPlugin\JotaworksDoiBundle\DTO\DelayedDoiConfirmationMessage;
 use MauticPlugin\JotaworksDoiBundle\Helper\DoiActionHelper;
 use MauticPlugin\JotaworksDoiBundle\Helper\NotHumanClickHelper;
 use MauticPlugin\JotaworksDoiBundle\Integration\JotaworksDoiIntegration;
+use MauticPlugin\JotaworksDoiBundle\Service\ConfirmationService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -28,7 +29,8 @@ class DelayedDoiConfirmationHandler
         private DoiActionHelper $doiActionHelper,
         private NotHumanClickHelper $notHumanClickHelper,
         private RequestStack $requestStack,
-        private LoggerInterface $logger
+        private LoggerInterface $logger,
+        private ConfirmationService $confirmation
     ) {
     }
 
@@ -74,7 +76,7 @@ class DelayedDoiConfirmationHandler
         $currentRequest = $this->requestStack->getCurrentRequest();
         if (null !== $currentRequest) {
             $this->doiActionHelper->setRequest($currentRequest);
-            $this->doiActionHelper->applyDoiActions($message->getConfig(), $clickedAt);
+            $this->confirmation->confirm($message->getConfig(), $clickedAt);
 
             return;
         }
@@ -86,7 +88,7 @@ class DelayedDoiConfirmationHandler
         $this->doiActionHelper->setRequest($request);
 
         try {
-            $this->doiActionHelper->applyDoiActions($message->getConfig(), $clickedAt);
+            $this->confirmation->confirm($message->getConfig(), $clickedAt);
         } finally {
             $this->doiActionHelper->setRequest(null);
             $this->requestStack->pop();

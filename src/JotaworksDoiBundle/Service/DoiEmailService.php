@@ -24,6 +24,7 @@ class DoiEmailService
     private LeadModel $leadModel;
     private ContactTracker $contactTracker;
     private EventDispatcherInterface $eventDispatcher;
+    private ?RequestStore $requests;
 
     public function __construct(
         RouterInterface $router,
@@ -31,8 +32,10 @@ class DoiEmailService
         EmailModel $emailModel,
         LeadModel $leadModel,
         ContactTracker $contactTracker,
-        EventDispatcherInterface $eventDispatcher
+        EventDispatcherInterface $eventDispatcher,
+        ?RequestStore $requests = null
     ) {
+        $this->requests = $requests;
         $this->router = $router;
         $this->encryptionHelper = $encryptionHelper;
         $this->emailModel = $emailModel;
@@ -162,11 +165,15 @@ class DoiEmailService
 
     public function buildDoiConfirmUrl(array $data): string
     {
-        $encData = $this->encryptConfig($data);
+        // 2.13.0: the link only carries a random token. Without the table (plugin not reloaded yet) or without a
+        // contact the actions travel in the link, as before.
+        $token = $this->requests && !empty($data['lead_id']) && $this->requests->tableExists()
+            ? $this->requests->create($data)
+            : $this->encryptConfig($data);
 
         $doiUrl = $this->router->generate(
             'jotaworks_doiauth_index',
-            ['enc' => $encData],
+            ['enc' => $token],
             UrlGeneratorInterface::ABSOLUTE_URL
         );
 

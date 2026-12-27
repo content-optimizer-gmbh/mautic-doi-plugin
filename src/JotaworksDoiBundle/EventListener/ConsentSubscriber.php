@@ -7,10 +7,11 @@ use Mautic\LeadBundle\Event\LeadMergeEvent;
 use Mautic\LeadBundle\LeadEvents;
 use Mautic\PluginBundle\PluginEvents;
 use MauticPlugin\JotaworksDoiBundle\Service\ConsentStore;
+use MauticPlugin\JotaworksDoiBundle\Service\RequestStore;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Keeps the DOI proof with its contact (merge) and sets up its table on plugin install.
+ * Keeps the DOI proof and the open DOI links with their contact (merge) and sets up its table on plugin install.
  * Deleting needs no listener: the table has a foreign key with ON DELETE CASCADE.
  */
 class ConsentSubscriber implements EventSubscriberInterface
@@ -18,9 +19,13 @@ class ConsentSubscriber implements EventSubscriberInterface
     /** @var ConsentStore */
     private $consents;
 
-    public function __construct(ConsentStore $consents)
+    /** @var RequestStore */
+    private $requests;
+
+    public function __construct(ConsentStore $consents, RequestStore $requests)
     {
         $this->consents = $consents;
+        $this->requests = $requests;
     }
 
     public static function getSubscribedEvents()
@@ -44,10 +49,12 @@ class ConsentSubscriber implements EventSubscriberInterface
             return;
         }
 
-        try {
-            $this->consents->moveContact($loser, $winner);
-        } catch (TableNotFoundException $e) {
-            // new code, but mautic:plugins:reload has not run yet: there is nothing to move
+        foreach ([$this->consents, $this->requests] as $store) {
+            try {
+                $store->moveContact($loser, $winner);
+            } catch (TableNotFoundException $e) {
+                // new code, but mautic:plugins:reload has not run yet: there is nothing to move
+            }
         }
     }
 
@@ -61,5 +68,6 @@ class ConsentSubscriber implements EventSubscriberInterface
         }
         $this->consents->ensureTable();
         $this->consents->importFromAuditLog();
+        $this->requests->ensureTable();
     }
 }

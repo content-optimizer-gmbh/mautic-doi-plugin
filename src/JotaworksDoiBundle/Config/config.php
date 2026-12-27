@@ -3,7 +3,7 @@
 return [
     'name'        => 'JotaWorks Double-Opt-In',
     'description' => 'Adds a robust and flexible way to add a double-opt-in process (DOI) to any form in Mautic.',
-    'version'     => '2.12.0',
+    'version'     => '2.13.0',
     'author'      => 'Sebastian Fahrenkrog (Content Optimizer GmbH)',
     'parameters' => [
         // Messenger transport for the delayed DOI confirmation (link scanner protection).
@@ -76,7 +76,13 @@ return [
             // 2.12.0: DOI proof follows a merge; table setup on plugin install
             'jw.doi.consent.subscriber' => [
                 'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\ConsentSubscriber::class,
-                'arguments' => ['@jw.doi.consent_store'],
+                'arguments' => ['@jw.doi.consent_store', '@jw.doi.request_store'],
+                'tags'      => ['kernel.event_subscriber']
+            ],
+            // 2.13.0: "DOI mail sent" and "DOI confirmed" in the contact timeline
+            'jw.doi.timeline.subscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\DoiTimelineSubscriber::class,
+                'arguments' => ['@database_connection', '@jw.doi.request_store', '@jw.doi.consent_store', '@translator'],
                 'tags'      => ['kernel.event_subscriber']
             ],
             // 2.7.0: tab "Newsletter-Listen" on the contact page
@@ -193,11 +199,25 @@ return [
                     '@mautic.email.model.email',
                     '@mautic.lead.model.lead',
                     '@mautic.tracker.contact',
-                    '@event_dispatcher'
+                    '@event_dispatcher',
+                    '@jw.doi.request_store',
                 ]
             ]
         ],
         'other' => [
+            // 2.13.0: short links (table jw_doi_request), each confirming once
+            'jw.doi.request_store' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\Service\RequestStore::class,
+                'arguments' => ['@database_connection']
+            ],
+            'jw.doi.old_link_guard' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\Service\OldLinkGuard::class,
+                'arguments' => ['@database_connection', '@jw.doi.consent_store']
+            ],
+            'jw.doi.confirmation' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\Service\ConfirmationService::class,
+                'arguments' => ['@jw.doi.request_store', '@jw.doi.old_link_guard', '@jw.doi.actionhelper', '@monolog.logger.mautic']
+            ],
             // 2.12.0: proof of DOI confirmations (table jw_doi_consent)
             'jw.doi.consent_store' => [
                 'class'     => \MauticPlugin\JotaworksDoiBundle\Service\ConsentStore::class,
@@ -275,7 +295,8 @@ return [
                     '@jw.doi.actionhelper',
                     '@jw.doi.nothumanclickhelper',
                     '@request_stack',
-                    '@monolog.logger.mautic'
+                    '@monolog.logger.mautic',
+                    '@jw.doi.confirmation'
                 ],
                 'tag'       => 'messenger.message_handler'
             ]

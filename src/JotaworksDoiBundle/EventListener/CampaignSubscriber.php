@@ -65,6 +65,10 @@ class CampaignSubscriber implements EventSubscriberInterface
             'resubscribeCategories' => $config['resubscribe_categories'] ?? [],
             'leadFieldUpdate' => $config['lead_field_update'] ?? '',
             'hash' => md5(uniqid()),
+            // 2.13.0
+            'email_id' => $config['email'] ?? null,
+            'campaign_event_id' => $event->getEvent()['id'] ?? null,
+            'link_validity_days' => $config['link_validity_days'] ?? null,
         ];
 
         $this->doiEmailService->leadFieldUpdate($config, $lead);

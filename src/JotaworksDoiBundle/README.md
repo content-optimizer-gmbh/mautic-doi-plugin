@@ -2,7 +2,7 @@
 
 Double-Opt-In für Mautic-Formulare und Kampagnen: Formular-/Kampagnenaktion „Double-Opt-In (DOI) mit
 Email-Link“ verschickt eine Bestätigungsmail mit dem Platzhalter `{doi_url}`. Der Klick darauf führt die
-konfigurierten Aktionen aus (Tags, Segmente, Kontaktfelder, DNC entfernen, Audit-Log, Seitenaufruf, Webhook)
+konfigurierten Aktionen **einmal** aus (Tags, Segmente, Kontaktfelder, DNC entfernen, Nachweis, Seitenaufruf, Webhook)
 und leitet auf die Danke-URL weiter.
 
 ## Einwilligungsnachweis (ab 2.12.0)
@@ -20,6 +20,40 @@ PHP-serialisiert wie in `audit_log`). Der DOI-Bericht liest aus dieser Tabelle.
   Zeilen aus einer Datenbanksicherung nach `audit_log` zurückgespielt wurden.
 
 Update: Dateien tauschen, `bin/console cache:clear`, `bin/console mautic:plugins:reload`.
+
+## Bestätigungslink (ab 2.13.0)
+
+Der Link ist `/doi/` plus 22 zufällige Zeichen. Tabelle `jw_doi_request`: SHA-256 des Tokens (nicht das Token),
+Kontakt, Formular und Einsendung bzw. Kampagnenereignis, E-Mail, Schnappschuss der Aktionen zum Versandzeitpunkt,
+Versand, Ablauf, Bestätigung und Status. Die Zeilen gehen mit dem Kontakt und wandern beim Zusammenführen.
+Mautic selbst speichert den versendeten Link weiterhin in `email_stats.tokens` (für die Webansicht der Mail).
+Vorschau und Testversand erzeugen keinen Link, dort bleibt `{doi_url}` stehen.
+
+- **Einmalig:** Der erste Klick bestätigt (atomarer Statuswechsel, auch bei gleichzeitigen Klicks). Weitere Klicks
+  zeigen dieselbe Erfolgsseite bzw. Weiterleitung und führen nichts aus. Scheitert eine Aktion, bleibt der Link offen
+  und der nächste Klick führt alle Aktionen erneut aus (ein Webhook kann dann doppelt kommen).
+- **Gültigkeit:** je Aktion „Link gültig (Tage)“, Standard 30, 0 = unbegrenzt. Berechnet beim Versand: eine spätere
+  Änderung der Aktion gilt nur für neue Mails. Abgelaufen: Hinweisseite (HTTP 410), nichts ändert sich.
+- Mit Scanner-Schutz zählt der Zeitpunkt des Klicks, nicht der des Workers.
+
+### Alte lange Links (vor 2.13.0 verschickt)
+
+Sie bleiben ohne Ablauf gültig und wirken einmal. Nichts wird angewendet (Status `blocked`, Erfolgsseite wie sonst,
+Eintrag im Mautic-Log), wenn
+
+- es zu diesem Link schon einen Nachweis gibt, oder
+- seit dem Versand eine E-Mail-Sperre des Kontakts bzw. der Adresse dazukam, eine Kategorie abbestellt wurde, die der
+  Link wieder anmelden würde, oder ein Ein-Klick-Abmelden im Kontaktverlauf steht.
+
+Versandzeit: `email_stats` (über den Köder-Hash in den Tokens), sonst Datum der Formulareinsendung. **Fehlt beides**
+(Kampagnen-Mail, deren `email_stats`-Zeile aufgeräumt ist), gilt jede vorhandene Abmeldung als jünger als die Mail,
+sie bleibt also bestehen; eine neue Anmeldung hebt sie wie gewohnt auf.
+
+**Nicht erkennbar** ist:
+- eine Bestätigung, deren `audit_log`-Eintrag vor dem Update auf 2.12.0 schon aufgeräumt war. Ohne spätere Abmeldung
+  werden die Aktionen dann noch genau einmal ausgeführt.
+- eine Sperre, die inzwischen wieder entfernt wurde, und Abmeldungen ohne eigenes Datum: Entfernen aus einem Segment
+  oder einer Kampagne von Hand, per API oder über eine Formularaktion. Der Link wirkt dann wie bisher.
 
 ## One-Click-Abmeldung (ab 2.4.0)
 

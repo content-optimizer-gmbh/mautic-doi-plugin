@@ -36,6 +36,9 @@ class DoiActionHelper {
     /** 2.7.0: lifts category (list) unsubscribes on confirmation; null in callers that do not pass it */
     private $categoryUnsubscriber;
 
+    /** 2.13.0: an action of the last confirmation failed and was only logged */
+    private $actionFailed = false;
+
     /** 2.12.0: keeps the proof of the confirmation outside of the audit log */
     private $consentStore;
 
@@ -66,6 +69,7 @@ class DoiActionHelper {
     public function applyDoiActions($config, ?\DateTimeInterface $confirmedAt = null) 
     {
 
+        $this->actionFailed = false;
         $this->logDoiSuccess($config, $confirmedAt);
         // the confirmed address may belong to a contact that already exists: merge, go on with the winner
         $config['lead_id'] = $this->updateLead($config, $confirmedAt);
@@ -78,6 +82,11 @@ class DoiActionHelper {
 
         // the contact that survived a possible merge, e.g. for contact tokens in the success URL
         return $config['lead_id'];
+    }
+
+    public function hasFailedActions(): bool
+    {
+        return $this->actionFailed;
     }
 
     /**
@@ -101,6 +110,7 @@ class DoiActionHelper {
             $others = array_values(array_diff($this->categoryUnsubscriber->newsletterCategories(), $keep));
             $this->categoryUnsubscriber->unsubscribe($lead, $others, 'doi', null, 'dnc');
         } catch (\Throwable $e) {
+            $this->actionFailed = true;
             if ($this->logger) {
                 $this->logger->error('JotaworksDoi: converting DNC to list unsubscribes failed', ['exception' => $e->getMessage()]);
             }
@@ -123,6 +133,7 @@ class DoiActionHelper {
                 $this->categoryUnsubscriber->resubscribe($lead, $ids, 'doi');
             }
         } catch (\Throwable $e) {
+            $this->actionFailed = true;
             if ($this->logger) {
                 $this->logger->error('JotaworksDoi: re-subscribe of categories failed', ['exception' => $e->getMessage()]);
             }
