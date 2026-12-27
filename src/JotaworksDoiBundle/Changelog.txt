@@ -1,6 +1,6 @@
 # CHANGELOG
 
-[Unreleased] – 2.13.0
+Version 2.13.0   27.12.2026
 - NEU Kurzer Bestätigungslink: /doi/ plus 22 zufällige Zeichen (128 Bit) statt der verschlüsselten Aktionen. In der
   neuen Tabelle jw_doi_request steht nur der Hash, dazu ein Schnappschuss der Aktionen zum Versandzeitpunkt, Versand,
   Ablauf und Bestätigung.
@@ -15,7 +15,7 @@
 - Weiterleitung nach der Bestätigung mit 302 statt 301 (ein gespeicherter 301 würde den Ablauf umgehen). Ungültige
   Links zeigen eine Hinweisseite statt einer leeren Antwort.
 
-[Unreleased] – 2.12.0
+Version 2.12.0   27.12.2026
 - FIX Der Einwilligungsnachweis ging beim Aufräumen verloren: Er stand nur in Mautics audit_log, und
   mautic:maintenance:cleanup löscht dort alles, was älter als --days-old ist. Er liegt jetzt in der eigenen Tabelle
   jw_doi_consent und verschwindet nur noch zusammen mit dem Kontakt (Fremdschlüssel, auch bei Massenlöschung und
