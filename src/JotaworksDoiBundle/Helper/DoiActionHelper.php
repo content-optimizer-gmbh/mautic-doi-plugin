@@ -25,9 +25,16 @@ class DoiActionHelper {
 
     protected $request; 
 
+    protected $logger;
 
-    public function __construct($eventDispatcher, $ipLookupHelper, $pageModel, $emailModel, $auditLogModel, $leadModel, $request ) 
+
+    /** 1.4.3: keeps the proof of the confirmation outside of the audit log */
+    private $consentStore;
+
+    public function __construct($eventDispatcher, $ipLookupHelper, $pageModel, $emailModel, $auditLogModel, $leadModel, $request, $consentStore = null, $logger = null ) 
     {
+        $this->consentStore = $consentStore;
+        $this->logger = $logger;
         $this->eventDispatcher = $eventDispatcher;
         $this->ipLookupHelper = $ipLookupHelper;
         $this->pageModel = $pageModel;
@@ -108,6 +115,27 @@ class DoiActionHelper {
             'ipAddress' => $ip,
         ];
         $this->auditLogModel->writeToLog($log); 
+        $this->recordConsent($config, (string) $ip);
+    }
+
+    /**
+     * The audit log above is history and gets cleaned up; this row is the proof. An error does not stop the
+     * confirmation: the audit entry exists and jotaworks:doi:import-consents copies it later.
+     */
+    private function recordConsent($config, string $ip): void
+    {
+        if (!$this->consentStore) {
+            return;
+        }
+        try {
+            if (!$this->consentStore->record((int) $config['lead_id'], $config, $ip) && $this->logger) {
+                $this->logger->warning('JotaworksDoi: no contact for DOI proof', ['lead_id' => $config['lead_id']]);
+            }
+        } catch (\Throwable $e) {
+            if ($this->logger) {
+                $this->logger->error('JotaworksDoi: storing the DOI proof failed, run jotaworks:doi:import-consents', ['lead_id' => $config['lead_id'], 'exception' => $e->getMessage()]);
+            }
+        }
     }
 
     public function updateLead($config) {

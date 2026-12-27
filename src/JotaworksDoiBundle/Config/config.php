@@ -3,7 +3,7 @@
 return [
     'name'        => 'Jotaworks Doi',
     'description' => 'Plugin which provides form doi actions',
-    'version'     => '1.0',
+    'version'     => '1.4.3',
     'author'      => 'Jotaworks',
     'services' => [
         'events' => [
@@ -24,6 +24,11 @@ return [
                     'mautic.lead.reportbundle.fields_builder',
                 ],
             ],
+            // 1.4.3: DOI proof follows a merge; table setup on plugin install and update
+            'jw.doi.consent.subscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\ConsentSubscriber::class,
+                'arguments' => ['jw.doi.consent_store'],
+            ],
             'jw.mautic.webhook.subscriber' => [
                 'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\WebhookSubscriber::class,
                 'arguments' => [
@@ -35,8 +40,20 @@ return [
                 'arguments' => [
                     'monolog.logger.mautic','jw.doi.actionhelper','jw.doi.nothumanclickhelper'
                 ],
-            ]                       
-        ],        
+            ]
+        ],
+        'other' => [
+            // 1.4.3: proof of DOI confirmations (table jw_doi_consent)
+            'jw.doi.consent_store' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\Service\ConsentStore::class,
+                'arguments' => ['database_connection', 'mautic.helper.core_parameters'],
+            ],
+            'jw.doi.consent_import.command' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\Command\ImportConsentsCommand::class,
+                'arguments' => ['jw.doi.consent_store'],
+                'tag'       => 'console.command',
+            ],
+        ],
         'forms' => [
             'jw.mautic.form.type.jw_emailsend_list' => [
                 'class'     => \MauticPlugin\JotaworksDoiBundle\Form\Type\EmailSendType::class,
@@ -46,7 +63,7 @@ return [
         'helpers' => [
             'jw.doi.actionhelper' => [
                 'class' => \MauticPlugin\JotaworksDoiBundle\Helper\DoiActionHelper::class,
-                'arguments' => ['event_dispatcher', 'mautic.helper.ip_lookup', 'mautic.page.model.page', 'mautic.email.model.email', 'mautic.core.model.auditlog', 'mautic.lead.model.lead', 'request_stack' ]
+                'arguments' => ['event_dispatcher', 'mautic.helper.ip_lookup', 'mautic.page.model.page', 'mautic.email.model.email', 'mautic.core.model.auditlog', 'mautic.lead.model.lead', 'request_stack', 'jw.doi.consent_store', 'monolog.logger.mautic' ]
             ],
             'jw.doi.nothumanclickhelper' => [
                 'class' => \MauticPlugin\JotaworksDoiBundle\Helper\NotHumanClickHelper::class,
