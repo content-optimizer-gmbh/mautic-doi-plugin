@@ -1,5 +1,15 @@
 # CHANGELOG
 
+[Unreleased] – 2.12.0
+- FIX Der Einwilligungsnachweis ging beim Aufräumen verloren: Er stand nur in Mautics audit_log, und
+  mautic:maintenance:cleanup löscht dort alles, was älter als --days-old ist. Er liegt jetzt in der eigenen Tabelle
+  jw_doi_consent und verschwindet nur noch zusammen mit dem Kontakt (Fremdschlüssel, auch bei Massenlöschung und
+  cleanup --gdpr). Beim Zusammenführen wandert er zum verbleibenden Kontakt.
+- Das Update übernimmt die noch vorhandenen Einträge aus audit_log, wiederholbar und ohne Dubletten. Später erneut:
+  bin/console jotaworks:doi:import-consents. Was das Aufräumen schon gelöscht hat, lässt sich so nicht zurückholen.
+- Der DOI-Bericht liest aus der neuen Tabelle (gespeicherte Berichte bleiben gültig) und zeigt auch Kontakte ohne
+  E-Mail-Adresse.
+
 Version 2.11.0   22.12.2026
 - NEU Platzhalter {uuid} für „Kontaktfelder aktualisieren“ in DOI-Aktionen (Formular und Kampagne): schreibt bei der
   Bestätigung einen Schlüssel für persönliche Links, z. B. uuid={uuid} für eine Abmelde- oder Einstellungsseite. Er hängt

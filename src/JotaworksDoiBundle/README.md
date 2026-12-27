@@ -5,6 +5,22 @@ Email-Link“ verschickt eine Bestätigungsmail mit dem Platzhalter `{doi_url}`.
 konfigurierten Aktionen aus (Tags, Segmente, Kontaktfelder, DNC entfernen, Audit-Log, Seitenaufruf, Webhook)
 und leitet auf die Danke-URL weiter.
 
+## Einwilligungsnachweis (ab 2.12.0)
+
+Jede Bestätigung steht in der Tabelle `jw_doi_consent` (mit Tabellenpräfix): Kontakt, Zeitpunkt des Klicks in UTC,
+IP-Adresse (`*.*.*.*`, wenn Mautic IP-Adressen anonymisiert) und die DOI-Einstellungen des Links (`details`,
+PHP-serialisiert wie in `audit_log`). Der DOI-Bericht liest aus dieser Tabelle.
+
+- `mautic:maintenance:cleanup` rührt die Tabelle nicht an. Der zusätzliche Eintrag in `audit_log` bleibt, er ist
+  Verlauf und wird wie bisher aufgeräumt.
+- Gelöscht wird der Nachweis nur mit dem Kontakt (`ON DELETE CASCADE`), auch bei `cleanup --gdpr` und beim Aufräumen
+  anonymer Kontakte. Skripte, die Kontakte mit `FOREIGN_KEY_CHECKS=0` löschen, umgehen das.
+- Beim Zusammenführen wandert er zum verbleibenden Kontakt.
+- `bin/console jotaworks:doi:import-consents` übernimmt Einträge aus `audit_log` (wiederholbar), z. B. nachdem alte
+  Zeilen aus einer Datenbanksicherung nach `audit_log` zurückgespielt wurden.
+
+Update: Dateien tauschen, `bin/console cache:clear`, `bin/console mautic:plugins:reload`.
+
 ## One-Click-Abmeldung (ab 2.4.0)
 
 Ein Klick auf „Abbestellen“ im Postfach (Gmail, Apple Mail …) schickt nach RFC 8058 einen POST mit
@@ -140,6 +156,7 @@ nicht ausgewertet.
 
 - Warteschlange: `SELECT id, queue_name, created_at, available_at, delivered_at FROM messenger_messages WHERE queue_name='jotaworks_doi';`
 - Log (`var/logs/mautic_prod-*.php`): `JotaworksDoi: …`
+- Nachweis: `SELECT * FROM jw_doi_consent ORDER BY id DESC;`
 - Audit-Log: `SELECT * FROM audit_log WHERE bundle='lead' AND object='doi' ORDER BY id DESC;`
   (Spalte `ip_address` = IP des Klicks, nicht 127.0.0.1)
 

@@ -36,8 +36,12 @@ class DoiActionHelper {
     /** 2.7.0: lifts category (list) unsubscribes on confirmation; null in callers that do not pass it */
     private $categoryUnsubscriber;
 
-    public function __construct($eventDispatcher, $ipLookupHelper, $pageModel, $emailModel, $auditLogModel, $leadModel, $request, $contactMerger = null, $logger = null, $categoryUnsubscriber = null ) 
+    /** 2.12.0: keeps the proof of the confirmation outside of the audit log */
+    private $consentStore;
+
+    public function __construct($eventDispatcher, $ipLookupHelper, $pageModel, $emailModel, $auditLogModel, $leadModel, $request, $contactMerger = null, $logger = null, $categoryUnsubscriber = null, $consentStore = null ) 
     {
+        $this->consentStore = $consentStore;
         $this->categoryUnsubscriber = $categoryUnsubscriber;
         $this->contactMerger = $contactMerger;
         $this->logger = $logger;
@@ -62,7 +66,7 @@ class DoiActionHelper {
     public function applyDoiActions($config, ?\DateTimeInterface $confirmedAt = null) 
     {
 
-        $this->logDoiSuccess($config);            
+        $this->logDoiSuccess($config, $confirmedAt);
         // the confirmed address may belong to a contact that already exists: merge, go on with the winner
         $config['lead_id'] = $this->updateLead($config, $confirmedAt);
         $this->convertDncToListUnsubscribes($config);
@@ -185,7 +189,7 @@ class DoiActionHelper {
         $this->emailModel->removeDoNotContact($email);  
     }
 
-    public function logDoiSuccess($config)
+    public function logDoiSuccess($config, ?\DateTimeInterface $confirmedAt = null)
     {
         $ip = $this->ipLookupHelper->getIpAddressFromRequest();
         $log = [
@@ -197,6 +201,27 @@ class DoiActionHelper {
             'ipAddress' => $ip,
         ];
         $this->auditLogModel->writeToLog($log); 
+        $this->recordConsent($config, (string) $ip, $confirmedAt);
+    }
+
+    /**
+     * The audit log above is history and gets cleaned up; this row is the proof. An error does not stop the
+     * confirmation: the audit entry exists and jotaworks:doi:import-consents copies it later.
+     */
+    private function recordConsent($config, string $ip, ?\DateTimeInterface $confirmedAt): void
+    {
+        if (!$this->consentStore) {
+            return;
+        }
+        try {
+            if (!$this->consentStore->record((int) $config['lead_id'], $config, $ip, $confirmedAt) && $this->logger) {
+                $this->logger->warning('JotaworksDoi: no contact for DOI proof', ['lead_id' => $config['lead_id']]);
+            }
+        } catch (\Throwable $e) {
+            if ($this->logger) {
+                $this->logger->error('JotaworksDoi: storing the DOI proof failed, run jotaworks:doi:import-consents', ['lead_id' => $config['lead_id'], 'exception' => $e->getMessage()]);
+            }
+        }
     }
 
     public function updateLead($config, ?\DateTimeInterface $confirmedAt = null): int {

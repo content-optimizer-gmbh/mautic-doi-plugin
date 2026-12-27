@@ -3,7 +3,7 @@
 return [
     'name'        => 'JotaWorks Double-Opt-In',
     'description' => 'Adds a robust and flexible way to add a double-opt-in process (DOI) to any form in Mautic.',
-    'version'     => '2.11.0',
+    'version'     => '2.12.0',
     'author'      => 'Sebastian Fahrenkrog (Content Optimizer GmbH)',
     'parameters' => [
         // Messenger transport for the delayed DOI confirmation (link scanner protection).
@@ -71,6 +71,12 @@ return [
             'jw.doi.contact.merge.subscriber' => [
                 'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\ContactMergeSubscriber::class,
                 'arguments' => ['@database_connection', '@monolog.logger.mautic'],
+                'tags'      => ['kernel.event_subscriber']
+            ],
+            // 2.12.0: DOI proof follows a merge; table setup on plugin install
+            'jw.doi.consent.subscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\ConsentSubscriber::class,
+                'arguments' => ['@jw.doi.consent_store'],
                 'tags'      => ['kernel.event_subscriber']
             ],
             // 2.7.0: tab "Newsletter-Listen" on the contact page
@@ -172,6 +178,7 @@ return [
                     '@mautic.lead.merger',
                     '@monolog.logger.mautic',
                     '@jw.doi.category_unsubscriber',
+                    '@jw.doi.consent_store',
                 ]
             ],
             'jw.doi.nothumanclickhelper' => [
@@ -191,6 +198,16 @@ return [
             ]
         ],
         'other' => [
+            // 2.12.0: proof of DOI confirmations (table jw_doi_consent)
+            'jw.doi.consent_store' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\Service\ConsentStore::class,
+                'arguments' => ['@database_connection', '@mautic.helper.core_parameters']
+            ],
+            'jw.doi.consent_import.command' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\Command\ImportConsentsCommand::class,
+                'arguments' => ['@jw.doi.consent_store'],
+                'tag'       => 'console.command'
+            ],
             // 2.4.0: one-click unsubscribe rules and actions
             'jw.doi.unsubscribe_rule.store' => [
                 'class'     => \MauticPlugin\JotaworksDoiBundle\Service\UnsubscribeRuleStore::class,

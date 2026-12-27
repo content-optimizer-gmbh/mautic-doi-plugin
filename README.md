@@ -18,7 +18,7 @@ In short: It helps you to implement a simple and reliable method to collect opt-
 
 - Multi Campaign Support: Tracks opt-ins across multiple topics / subscribtions for every contact
 - Cryptografically protected confirmation links
-- Audit log for proof of opt-in collection
+- Proof of every opt-in in its own table, kept until the contact is deleted (see the plugin README)
 
 
 ## How to Install
@@ -59,7 +59,7 @@ That's it!
 
 ## Known Issues
 
-- The audit log is only accessible via the database at the moment.
+- The proof of opt-in is accessible via the database and the DOI report.
 
 
 ## FAQ
@@ -84,3 +84,8 @@ A: There are no special requirements, just add the merge tag {doi_url} to a link
 
 This plugin is made available by Content Optimizer GmbH. It was developed by Sebastian Fahrenkrog.
 
+
+
+## Tests
+
+`tests/env.sh test` runs the integration tests in a throw-away Mautic (Docker containers `doifix-*`).
