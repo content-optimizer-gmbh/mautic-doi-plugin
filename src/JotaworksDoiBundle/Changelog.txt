@@ -1,5 +1,15 @@
 # CHANGELOG
 
+[Unreleased] – 1.5.0
+- FIX Der Einwilligungsnachweis ging beim Aufräumen verloren: Er stand nur in Mautics audit_log, und
+  mautic:maintenance:cleanup löscht dort alles, was älter als --days-old ist. Er liegt jetzt in der eigenen Tabelle
+  jw_doi_consent und verschwindet nur noch zusammen mit dem Kontakt. Beim Zusammenführen wandert er mit.
+- Das Update (cache:clear, dann mautic:plugins:reload) übernimmt die noch vorhandenen Einträge aus audit_log ohne
+  Dubletten, erneut mit bin/console jotaworks:doi:import-consents. Gelöschtes lässt sich so nicht zurückholen.
+- Der DOI-Bericht liest aus der neuen Tabelle und zeigt auch Kontakte ohne E-Mail-Adresse.
+- Hinweis vor einem Upgrade auf Mautic 5/7: Die Tabelle hat einen Fremdschlüssel auf leads.id; das Upgrade ändert den
+  Typ dieser Spalte, der Fremdschlüssel muss dafür entfernt und danach neu angelegt werden.
+
 - Cleanup and completition of translations
 
 Version 1.4.0   09.05.2022

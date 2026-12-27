@@ -17,7 +17,7 @@ use Mautic\ReportBundle\Event\ReportBuilderEvent;
 use Mautic\ReportBundle\Event\ReportGeneratorEvent;
 use Mautic\ReportBundle\Event\ReportDataEvent;
 use Mautic\ReportBundle\ReportEvents;
-use MauticPlugin\MauticCustomReportBundle\Entity\CustomCreatedContactLog;
+use MauticPlugin\JotaworksDoiBundle\Service\ConsentStore;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class DoiReportSubscriber implements EventSubscriberInterface
@@ -101,20 +101,9 @@ class DoiReportSubscriber implements EventSubscriberInterface
 
         $qb = $event->getQueryBuilder();
         
-        $qb->from(MAUTIC_TABLE_PREFIX.'audit_log', 'al');
-        $qb->innerJoin('al',MAUTIC_TABLE_PREFIX.'leads', 'l', 'l.id = al.object_id AND l.email IS NOT NULL');
-
-
-        $qb
-                ->andWhere('al.object = :object')
-                ->setParameter('object', 'doi');
-    
-        $qb->andWhere('al.bundle = :bundle')
-                ->setParameter('bundle', 'lead');
-
-        $qb->andWhere('al.action = :action')
-        ->setParameter('action', 'confirm_doi');                
-    
+        // 1.5.0: the plugin's own table; the alias stays "al" because saved reports use al.* column names
+        $qb->from(MAUTIC_TABLE_PREFIX.ConsentStore::TABLE, 'al');
+        $qb->innerJoin('al', MAUTIC_TABLE_PREFIX.'leads', 'l', 'l.id = al.lead_id');
 
         $event->applyDateFilters($qb, 'date_added', 'al');
 

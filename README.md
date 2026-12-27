@@ -59,7 +59,7 @@ That's it!
 
 ## Known Issues
 
-- The audit log is only accessible via the database at the moment.
+- The proof of opt-in is accessible via the database (table jw_doi_consent) and the DOI report.
 
 
 ## FAQ
