@@ -4,6 +4,7 @@
 #   tests/env.sh up     create and install (once)
 #   tests/env.sh test   install the previous release, seed, update to the working copy, run all tests
 #   tests/env.sh links  only the link tests
+#   tests/env.sh life   only delete, merge, cleanup and field lists; PLUGIN_REF=<git ref> tests that version
 #   tests/env.sh stop
 set -eu
 cd "$(dirname "$0")/.."
@@ -69,6 +70,14 @@ links() {
     run link_test.php
 }
 
+# rows of deleted and merged contacts, field lists with spaces
+life() {
+    install_mautic
+    docker exec "$M" rm -rf /tmp/tests && docker cp tests/integration "$M:/tmp/tests"
+    put_plugin "${PLUGIN_REF:-worktree}"
+    run lifecycle_test.php
+}
+
 case "${1:-}" in
     up) up ;;
     stop) docker stop "$M" doifix-db ;;
@@ -85,7 +94,9 @@ case "${1:-}" in
         put_plugin worktree
         run fresh_test.php
         links
+        life
         ;;
     links) up; links ;;
-    *) echo "usage: $0 up|test|links|stop" >&2; exit 2 ;;
+    life) up; life ;;
+    *) echo "usage: $0 up|test|links|life|stop" >&2; exit 2 ;;
 esac

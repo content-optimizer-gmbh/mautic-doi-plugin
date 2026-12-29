@@ -110,11 +110,14 @@ class LeadHelper {
         foreach($leadValueConfigs as $leadValueConfig)
         {
             list($leadFieldAlias, $leadFieldValue) = array_merge( explode( '=', $leadValueConfig ), array( true ) );
+            // "a=1, b=2": the space after the comma is not part of the alias
+            $leadFieldAlias = trim($leadFieldAlias);
+            $leadFieldValue = is_string($leadFieldValue) ? trim($leadFieldValue) : $leadFieldValue;
 
             // we replace tokens if any
             if($leadFieldAlias && $leadFieldValue)
             {
-                if ('{uuid}' === trim((string) $leadFieldValue)) {
+                if ('{uuid}' === $leadFieldValue) {
                     $uuidAliases[] = $leadFieldAlias;
                     continue;
                 }

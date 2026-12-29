@@ -55,6 +55,26 @@ sie bleibt also bestehen; eine neue Anmeldung hebt sie wie gewohnt auf.
 - eine Sperre, die inzwischen wieder entfernt wurde, und Abmeldungen ohne eigenes Datum: Entfernen aus einem Segment
   oder einer Kampagne von Hand, per API oder über eine Formularaktion. Der Link wirkt dann wie bisher.
 
+## Kontaktfelder setzen
+
+Zwei Felder der Aktion schreiben Werte in den Kontakt: „Aktualisiere Kontaktfelder nach Start“ beim Versand der
+DOI-E-Mail und „Aktualisiere Kontaktfelder bei Erfolg“ nach der Bestätigung. Beide nehmen eine Liste `alias=wert`,
+mehrere mit Komma getrennt:
+
+    optin_status=Bestätigt, optin_datum={doi_timestamp}, email={email_validate}
+
+- Leerzeichen um Alias und Wert zählen nicht (ab 2.13.1). Vorher wurde ein Feld nach „Komma, Leerzeichen“ nicht gesetzt.
+- Ein Wert darf kein Komma und kein `=` enthalten. Ein leerer Wert ändert das Feld nicht.
+- Platzhalter: `{doi_ip}` (nur bei Erfolg), `{doi_timestamp}`, `{tokenid}` (zufällig), `{uuid}` (fester Schlüssel je
+  Adresse) und `{alias}` für den Wert eines anderen Kontaktfelds. Ein nicht auflösbarer Platzhalter wird übersprungen.
+
+## Protokoll der Listen-Abmeldungen
+
+`jw_doi_list_unsubscribe` hält jede Ab- und Wiederanmeldung je Kategorie fest. Die Zeilen wandern beim Zusammenführen
+zum verbleibenden Kontakt und gehen mit dem Kontakt (ab 2.13.1). `mautic:maintenance:cleanup` entfernt auch Zeilen, deren
+Kontakt es nicht mehr gibt, und weist sie als „DOI: Listen-Abmeldungen gelöschter Kontakte“ aus. `--dry-run` zählt nur
+schon verwaiste Zeilen, nicht die der Kontakte, die derselbe Lauf erst löschen würde.
+
 ## One-Click-Abmeldung (ab 2.4.0)
 
 Ein Klick auf „Abbestellen“ im Postfach (Gmail, Apple Mail …) schickt nach RFC 8058 einen POST mit

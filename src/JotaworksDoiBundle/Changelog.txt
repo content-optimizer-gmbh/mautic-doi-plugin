@@ -1,5 +1,12 @@
 # CHANGELOG
 
+Version 2.13.1   29.12.2026
+- FIX Das Protokoll der Listen-Abmeldungen (jw_doi_list_unsubscribe) blieb nach dem Löschen eines Kontakts stehen. Die
+  Zeilen gehen jetzt mit dem Kontakt. mautic:maintenance:cleanup (auch --gdpr) entfernt zusätzlich alle Zeilen, deren
+  Kontakt es nicht mehr gibt, auch ältere, und weist sie in der Statistik aus; --dry-run zählt nur.
+- FIX Kontaktfelder bei Start und Erfolg: In „feld=wert, feld2=wert2“ wurde das zweite Feld wegen des Leerzeichens nicht
+  gesetzt. Leerzeichen um Alias und Wert zählen nicht mehr. Hilfetexte und README ergänzt.
+
 Version 2.13.0   27.12.2026
 - NEU Kurzer Bestätigungslink: /doi/ plus 22 zufällige Zeichen (128 Bit) statt der verschlüsselten Aktionen. In der
   neuen Tabelle jw_doi_request steht nur der Hash, dazu ein Schnappschuss der Aktionen zum Versandzeitpunkt, Versand,

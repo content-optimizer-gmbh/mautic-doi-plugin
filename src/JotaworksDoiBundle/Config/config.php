@@ -3,7 +3,7 @@
 return [
     'name'        => 'JotaWorks Double-Opt-In',
     'description' => 'Adds a robust and flexible way to add a double-opt-in process (DOI) to any form in Mautic.',
-    'version'     => '2.13.0',
+    'version'     => '2.13.1',
     'author'      => 'Sebastian Fahrenkrog (Content Optimizer GmbH)',
     'parameters' => [
         // Messenger transport for the delayed DOI confirmation (link scanner protection).
@@ -71,6 +71,12 @@ return [
             'jw.doi.contact.merge.subscriber' => [
                 'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\ContactMergeSubscriber::class,
                 'arguments' => ['@database_connection', '@monolog.logger.mautic'],
+                'tags'      => ['kernel.event_subscriber']
+            ],
+            // 2.13.1: the list unsubscribe log goes with its contact (delete, mautic:maintenance:cleanup)
+            'jw.doi.contact.delete.subscriber' => [
+                'class'     => \MauticPlugin\JotaworksDoiBundle\EventListener\ContactDeleteSubscriber::class,
+                'arguments' => ['@database_connection', '@translator'],
                 'tags'      => ['kernel.event_subscriber']
             ],
             // 2.12.0: DOI proof follows a merge; table setup on plugin install

@@ -20,7 +20,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  * - a category only the loser has moves to the winner;
  * - a category both have keeps the more recent change (date_added), so an unsubscribe is not lost and a later
  *   re-subscribe is not undone;
- * - the plugin's log rows move to the winner.
+ * - the plugin's log rows move to the winner (ContactDeleteSubscriber removes what is still with the loser).
  */
 class ContactMergeSubscriber implements EventSubscriberInterface
 {

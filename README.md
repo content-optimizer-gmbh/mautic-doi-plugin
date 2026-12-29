@@ -54,6 +54,15 @@ This is the action provided by the plugin.
 
 In the settings of the action you can now select the email and what tags and segments should be used.
 
+You can also set contact fields when the DOI starts and after a successful DOI. Write `alias=value` and separate several
+fields with commas; spaces around alias and value are ignored:
+
+````
+optin_status=Confirmed, optin_date={doi_timestamp}
+````
+
+A value cannot contain a comma or an equals sign.
+
 That's it!
 
 
